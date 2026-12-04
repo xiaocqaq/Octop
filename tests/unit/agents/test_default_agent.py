@@ -90,6 +90,29 @@ async def test_bootstrap_creates_general_assistant(catalog: ExpertCatalog) -> No
     assert registry.create.await_args.kwargs["defer_bootstrap"] is True
 
 
+async def test_bootstrap_market_default_keeps_portal_origin(
+    catalog: ExpertCatalog, tmp_path: Path
+) -> None:
+    bundled = tmp_path / "bundled"
+    bundled.mkdir()
+    market_catalog = ExpertCatalog(bundled, extra_roots=[catalog.root])
+    market_catalog.refresh()
+    registry = MagicMock()
+    registry.get_row.return_value = None
+    registry.list_agents.return_value = []
+    registry.create = AsyncMock(return_value=object())
+
+    await bootstrap_default_agent(registry, market_catalog, user_id=3)
+
+    spec = registry.create.await_args.args[0]
+    assert spec.template_name == "general-assistant"
+    assert spec.config["expert_source"] == {
+        "type": "portal",
+        "kind": "library",
+        "slug": "general-assistant",
+    }
+
+
 async def test_bootstrap_main_uses_fs_root_backend(catalog: ExpertCatalog) -> None:
     registry = MagicMock()
     registry.get_row.return_value = None

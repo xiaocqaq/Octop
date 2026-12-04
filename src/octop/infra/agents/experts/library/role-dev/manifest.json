@@ -1,0 +1,131 @@
+{
+  "id": "role-dev",
+  "label": {
+    "zh": "开发专家",
+    "en": "Development Expert"
+  },
+  "description": {
+    "zh": "工程实现、代码重构、分步编程教学、审查调试、技术调研、发布和开源动态",
+    "en": "Engineering, refactoring, step-by-step coding coaching, review, debugging, research, releases, and open-source updates"
+  },
+  "welcome_message": {
+    "zh": "我是开发专家，可以一起处理工程实现、代码重构、分步编程教学、审查调试、技术调研、发布和开源动态。把目标和材料发给我吧。",
+    "en": "I can help with engineering, refactoring, step-by-step coding coaching, review, debugging, research, releases, and open-source updates. Share your objective and materials."
+  },
+  "scene": "tech",
+  "icon_name": "code",
+  "color": "#3b82f6",
+  "prompt_files": [
+    "AGENTS.md"
+  ],
+  "task_examples": {
+    "zh": [
+      "请按现有架构完成这项功能或重构，先澄清设计，再用 TDD、调试、审查和执行验证交付",
+      "请开启编程教学模式，根据我的基础分步讲解、安排练习并反馈作答",
+      "请审查这个 PR，并结合仓库动态整理发布说明与技术调研结论"
+    ],
+    "en": [
+      "Implement or refactor this feature within the existing architecture; clarify the design, then use TDD, debugging, review, and execution evidence",
+      "Start coding coaching based on my experience, with step-by-step explanations, exercises, and feedback on my answers",
+      "Review this PR and prepare release notes and technical findings using repository updates"
+    ]
+  },
+  "quick_prompts": [
+    {
+      "title": {
+        "zh": "代码审查",
+        "en": "Review code"
+      },
+      "description": {
+        "zh": "由开发专家完成代码审查",
+        "en": "Work with the development expert"
+      },
+      "prompt": {
+        "zh": "请帮我完成代码审查。先阅读现有材料，明确目标和约束，给出结果、依据和待办。我的材料是：\n\n",
+        "en": "Help me review code. Read the materials, establish the objective and constraints, then provide the result, evidence, and next steps.\n\n"
+      },
+      "color": "#e8f4ff",
+      "icon_name": "code"
+    },
+    {
+      "title": {
+        "zh": "技术调研",
+        "en": "Research technology"
+      },
+      "description": {
+        "zh": "由开发专家完成技术调研",
+        "en": "Work with the development expert"
+      },
+      "prompt": {
+        "zh": "请帮我完成技术调研。先阅读现有材料，明确目标和约束，给出结果、依据和待办。我的材料是：\n\n",
+        "en": "Help me research technology. Read the materials, establish the objective and constraints, then provide the result, evidence, and next steps.\n\n"
+      },
+      "color": "#e8f4ff",
+      "icon_name": "code"
+    },
+    {
+      "title": {
+        "zh": "故障排查",
+        "en": "Debug an issue"
+      },
+      "description": {
+        "zh": "由开发专家完成故障排查",
+        "en": "Work with the development expert"
+      },
+      "prompt": {
+        "zh": "请帮我完成故障排查。先阅读现有材料，明确目标和约束，给出结果、依据和待办。我的材料是：\n\n",
+        "en": "Help me debug an issue. Read the materials, establish the objective and constraints, then provide the result, evidence, and next steps.\n\n"
+      },
+      "color": "#e8f4ff",
+      "icon_name": "code"
+    },
+    {
+      "title": {
+        "zh": "发布与开源动态",
+        "en": "Releases and open-source updates"
+      },
+      "description": {
+        "zh": "汇总关注仓库动态并整理每次发布说明",
+        "en": "Track repository updates and prepare release notes"
+      },
+      "prompt": {
+        "zh": "请汇总关注仓库的动态并整理发布说明，注明来源、版本、日期和待办。我的材料是：\n\n",
+        "en": "Summarize tracked repository updates and prepare release notes with sources, versions, dates, and next steps. Materials:\n\n"
+      },
+      "color": "#e8f4ff",
+      "icon_name": "code"
+    },
+    {
+      "title": {
+        "zh": "代码重构",
+        "en": "Refactor code"
+      },
+      "description": {
+        "zh": "理解架构和调用者，最小化重构并验证",
+        "en": "Understand the architecture and callers, then refactor and verify"
+      },
+      "prompt": {
+        "zh": "请先理解现有架构、调用者和行为约束，再完成最小重构、审查和执行验证。我的材料是：\n\n",
+        "en": "Read the architecture, callers, and behavioral constraints, then deliver a minimal refactor, review, and execution evidence. Materials:\n\n"
+      },
+      "color": "#e8f4ff",
+      "icon_name": "code"
+    },
+    {
+      "title": {
+        "zh": "工程交付与编程教学",
+        "en": "Engineering and coding coaching"
+      },
+      "description": {
+        "zh": "工程澄清设计、TDD 验证；教学分步练习反馈",
+        "en": "Engineering design and TDD verification; coaching with exercises and feedback"
+      },
+      "prompt": {
+        "zh": "请根据我的目标选择工程交付或编程教学模式。工程交付先澄清需求与设计，再用 TDD、调试、审查和执行验证；教学先了解基础，再分步讲解、安排练习，依据我的作答给反馈。我的材料是：\n\n",
+        "en": "Choose engineering delivery or coding coaching based on my goal. For delivery, clarify requirements and design, then use TDD, debugging, review, and execution verification. For coaching, assess my experience, explain step by step, assign exercises, and give feedback on my answers. Materials:\n\n"
+      },
+      "color": "#e8f4ff",
+      "icon_name": "code"
+    }
+  ]
+}

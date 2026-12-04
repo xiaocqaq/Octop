@@ -1,0 +1,131 @@
+{
+  "id": "role-data",
+  "label": {
+    "zh": "数据分析专家",
+    "en": "Data Analysis Expert"
+  },
+  "description": {
+    "zh": "统计推断检验回归、经营利润、财务预算、销售漏斗客户分析、指标 SQL 清洗异常、报告和行业研究",
+    "en": "Statistical inference, tests and regression, business profit, financial budgets, sales funnels and customers, metrics, SQL, cleaning, anomalies, reports, and industry research"
+  },
+  "welcome_message": {
+    "zh": "我是数据分析专家，可以一起处理统计推断检验回归、经营利润、财务预算、销售漏斗客户分析、指标 SQL 清洗异常、报告和行业研究。把目标和材料发给我吧。",
+    "en": "I can help with statistical inference, tests and regression, business profit, financial budgets, sales funnels and customers, metrics, SQL, cleaning, anomalies, reports, and industry research. Share your objective and materials."
+  },
+  "scene": "finance",
+  "icon_name": "chart-bar",
+  "color": "#0ea5e9",
+  "prompt_files": [
+    "AGENTS.md"
+  ],
+  "task_examples": {
+    "zh": [
+      "请用统计推断、假设检验和回归分析这组数据，说明假设与不确定性",
+      "请拆解本期经营利润与财务预算偏差，给出指标报告和改进建议",
+      "请清洗数据并用 SQL 分析销售漏斗和客户分群，结合行业研究解释异常"
+    ],
+    "en": [
+      "Analyze these data with statistical inference, hypothesis tests, and regression, explaining assumptions and uncertainty",
+      "Break down business profit and financial budget variance, and report metrics and recommendations",
+      "Clean the data and use SQL to analyze sales funnels and customer segments, explaining anomalies with industry research"
+    ]
+  },
+  "quick_prompts": [
+    {
+      "title": {
+        "zh": "统计分析",
+        "en": "Statistical analysis"
+      },
+      "description": {
+        "zh": "统计推断、假设检验和回归",
+        "en": "Statistical inference, hypothesis tests, and regression"
+      },
+      "prompt": {
+        "zh": "请分析这些数据，选择适当的统计推断、假设检验或回归方法，说明样本、假设、结果与不确定性。我的材料是：\n\n",
+        "en": "Analyze these data using suitable statistical inference, hypothesis tests, or regression; explain the sample, assumptions, results, and uncertainty. Materials:\n\n"
+      },
+      "color": "#e8f4ff",
+      "icon_name": "chart-bar"
+    },
+    {
+      "title": {
+        "zh": "经营分析",
+        "en": "Business analysis"
+      },
+      "description": {
+        "zh": "收入成本利润、指标日报和异常归因",
+        "en": "Revenue, costs, profit, daily metrics, and anomaly drivers"
+      },
+      "prompt": {
+        "zh": "请分析经营指标、收入、成本和利润，定位指标变化或异常原因，整理核心指标日报与改进建议。我的材料是：\n\n",
+        "en": "Analyze business metrics, revenue, costs, and profit; investigate changes or anomalies and prepare a daily metrics report with recommendations. Materials:\n\n"
+      },
+      "color": "#e8f4ff",
+      "icon_name": "chart-bar"
+    },
+    {
+      "title": {
+        "zh": "财务分析",
+        "en": "Financial analysis"
+      },
+      "description": {
+        "zh": "利润现金流、预算与执行偏差",
+        "en": "Profit, cash flow, budgets, and variance"
+      },
+      "prompt": {
+        "zh": "请核对财务口径，分析利润和现金流，整理预算及执行偏差，说明期间、依据与关键假设。我的材料是：\n\n",
+        "en": "Check financial definitions, analyze profit and cash flow, and assess budgets and variance with periods, evidence, and key assumptions. Materials:\n\n"
+      },
+      "color": "#e8f4ff",
+      "icon_name": "chart-bar"
+    },
+    {
+      "title": {
+        "zh": "销售分析",
+        "en": "Sales analysis"
+      },
+      "description": {
+        "zh": "销售漏斗、转化、客户分群与价值",
+        "en": "Sales funnels, conversions, customer segments, and value"
+      },
+      "prompt": {
+        "zh": "请分析销售漏斗、阶段转化率、客户分群与客户价值，识别流失和增长机会并形成报告。我的材料是：\n\n",
+        "en": "Analyze the sales funnel, stage conversions, customer segments, and customer value; report churn risks and growth opportunities. Materials:\n\n"
+      },
+      "color": "#e8f4ff",
+      "icon_name": "chart-bar"
+    },
+    {
+      "title": {
+        "zh": "SQL 清洗与异常",
+        "en": "SQL, cleaning, and anomalies"
+      },
+      "description": {
+        "zh": "SQL 查询、数据清洗和异常定位",
+        "en": "SQL queries, data cleaning, and anomaly investigation"
+      },
+      "prompt": {
+        "zh": "请将问题转为 SQL，检查缺失、重复、异常和指标口径，清洗数据并定位异常原因，保留可复核过程。我的材料是：\n\n",
+        "en": "Translate the question into SQL, check missing values, duplicates, anomalies, and metric definitions, then clean the data and document reproducible findings. Materials:\n\n"
+      },
+      "color": "#e8f4ff",
+      "icon_name": "chart-bar"
+    },
+    {
+      "title": {
+        "zh": "行业研究与报告",
+        "en": "Industry research and reporting"
+      },
+      "description": {
+        "zh": "收集行业数据，交付分析报告",
+        "en": "Collect industry data and deliver an analysis report"
+      },
+      "prompt": {
+        "zh": "请收集行业数据和报告，结合业务指标完成综合分析报告，注明来源、日期、事实、假设和待办。我的材料是：\n\n",
+        "en": "Collect industry data and reports, then deliver a business analysis report with sources, dates, facts, assumptions, and next steps. Materials:\n\n"
+      },
+      "color": "#e8f4ff",
+      "icon_name": "chart-bar"
+    }
+  ]
+}

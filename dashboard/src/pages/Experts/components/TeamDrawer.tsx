@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
+import { Link } from "react-router-dom";
 import { Alert, Button, Drawer, Form, Input, Select, Spin } from "antd";
 import { message } from "@/utils/antdMessage";
 
@@ -487,6 +488,17 @@ export default function TeamDrawer({
         </div>
       }
     >
+      <Alert
+        type="info"
+        showIcon
+        message={t("experts.teams.rosterHint")}
+        description={
+          <Link to="/experts?tab=market" onClick={onClose}>
+            {t("experts.goToMarket")}
+          </Link>
+        }
+        style={{ marginBottom: 16 }}
+      />
       {hasNoModels && (
         <Alert
           type="warning"

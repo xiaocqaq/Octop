@@ -1,0 +1,131 @@
+{
+  "id": "role-qa",
+  "label": {
+    "zh": "测试专家",
+    "en": "QA Expert"
+  },
+  "description": {
+    "zh": "单元/API/E2E 自动化代码与执行验证、测试计划用例、回归、缺陷复现、边界和质量报告",
+    "en": "Unit, API, and E2E automation code and execution verification, test plans and cases, regression, bug reproduction, edge cases, and quality reports"
+  },
+  "welcome_message": {
+    "zh": "我是测试专家，可以一起处理单元/API/E2E 自动化代码与执行验证、测试计划用例、回归、缺陷复现、边界和质量报告。把目标和材料发给我吧。",
+    "en": "I can help with unit, API, and E2E automation code and execution verification, test plans and cases, regression, bug reproduction, edge cases, and quality reports. Share your objective and materials."
+  },
+  "scene": "tech",
+  "icon_name": "check-circle",
+  "color": "#14b8a6",
+  "prompt_files": [
+    "AGENTS.md"
+  ],
+  "task_examples": {
+    "zh": [
+      "请根据需求编写单元、API 和 E2E 自动化测试代码，在可用环境执行并报告结果",
+      "请复现这些缺陷并分析边界输入，整理测试用例和失败证据",
+      "请制定发版回归计划，汇总测试进度、质量报告、遗留风险和未执行项"
+    ],
+    "en": [
+      "Write unit, API, and E2E automation from the requirements, run it in the available environment, and report results",
+      "Reproduce these bugs, analyze edge inputs, and document test cases and failure evidence",
+      "Plan release regression and summarize progress, quality results, remaining risks, and unexecuted checks"
+    ]
+  },
+  "quick_prompts": [
+    {
+      "title": {
+        "zh": "测试用例",
+        "en": "Design test cases"
+      },
+      "description": {
+        "zh": "由测试专家完成测试用例",
+        "en": "Work with the qa expert"
+      },
+      "prompt": {
+        "zh": "请帮我完成测试用例。先阅读现有材料，明确目标和约束，给出结果、依据和待办。我的材料是：\n\n",
+        "en": "Help me design test cases. Read the materials, establish the objective and constraints, then provide the result, evidence, and next steps.\n\n"
+      },
+      "color": "#e8f4ff",
+      "icon_name": "check-circle"
+    },
+    {
+      "title": {
+        "zh": "回归计划",
+        "en": "Plan regression tests"
+      },
+      "description": {
+        "zh": "由测试专家完成回归计划",
+        "en": "Work with the qa expert"
+      },
+      "prompt": {
+        "zh": "请帮我完成回归计划。先阅读现有材料，明确目标和约束，给出结果、依据和待办。我的材料是：\n\n",
+        "en": "Help me plan regression tests. Read the materials, establish the objective and constraints, then provide the result, evidence, and next steps.\n\n"
+      },
+      "color": "#e8f4ff",
+      "icon_name": "check-circle"
+    },
+    {
+      "title": {
+        "zh": "缺陷复现",
+        "en": "Reproduce a bug"
+      },
+      "description": {
+        "zh": "由测试专家完成缺陷复现",
+        "en": "Work with the qa expert"
+      },
+      "prompt": {
+        "zh": "请帮我完成缺陷复现。先阅读现有材料，明确目标和约束，给出结果、依据和待办。我的材料是：\n\n",
+        "en": "Help me reproduce a bug. Read the materials, establish the objective and constraints, then provide the result, evidence, and next steps.\n\n"
+      },
+      "color": "#e8f4ff",
+      "icon_name": "check-circle"
+    },
+    {
+      "title": {
+        "zh": "测试报告",
+        "en": "Report test results"
+      },
+      "description": {
+        "zh": "由测试专家完成测试报告",
+        "en": "Work with the qa expert"
+      },
+      "prompt": {
+        "zh": "请帮我完成测试报告。先阅读现有材料，明确目标和约束，给出结果、依据和待办。我的材料是：\n\n",
+        "en": "Help me report test results. Read the materials, establish the objective and constraints, then provide the result, evidence, and next steps.\n\n"
+      },
+      "color": "#e8f4ff",
+      "icon_name": "check-circle"
+    },
+    {
+      "title": {
+        "zh": "边界分析",
+        "en": "Analyze edge cases"
+      },
+      "description": {
+        "zh": "由测试专家完成边界分析",
+        "en": "Work with the qa expert"
+      },
+      "prompt": {
+        "zh": "请帮我完成边界分析。先阅读现有材料，明确目标和约束，给出结果、依据和待办。我的材料是：\n\n",
+        "en": "Help me analyze edge cases. Read the materials, establish the objective and constraints, then provide the result, evidence, and next steps.\n\n"
+      },
+      "color": "#e8f4ff",
+      "icon_name": "check-circle"
+    },
+    {
+      "title": {
+        "zh": "自动化与综合验证",
+        "en": "Automation and release verification"
+      },
+      "description": {
+        "zh": "编写并执行单元、API、E2E 自动化",
+        "en": "Write and execute unit, API, and E2E automation"
+      },
+      "prompt": {
+        "zh": "请沿用项目框架编写单元、API 和 E2E 自动化测试，结合发版回归做综合验证。在授权范围和可用环境执行，报告命令、环境、结果、失败证据和未执行项。我的材料是：\n\n",
+        "en": "Use the existing framework to write unit, API, and E2E automation and verify the release regression. Execute within authorization and the available environment; report commands, environment, results, failure evidence, and unexecuted checks. Materials:\n\n"
+      },
+      "color": "#e8f4ff",
+      "icon_name": "check-circle"
+    }
+  ]
+}

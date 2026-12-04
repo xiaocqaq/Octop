@@ -1,0 +1,131 @@
+{
+  "id": "role-design",
+  "label": {
+    "zh": "设计专家",
+    "en": "Design Expert"
+  },
+  "description": {
+    "zh": "线框、高保真 HTML 原型、设计系统、无障碍交接、参考评审、交互文案、竞品和素材",
+    "en": "Wireframes, high-fidelity HTML prototypes, design systems, accessibility, handoff, references, UI reviews, UX writing, competitors, and assets"
+  },
+  "welcome_message": {
+    "zh": "我是设计专家，可以一起处理线框、高保真 HTML 原型、设计系统、无障碍交接、参考评审、交互文案、竞品和素材。把目标和材料发给我吧。",
+    "en": "I can help with wireframes, high-fidelity HTML prototypes, design systems, accessibility, handoff, references, UI reviews, UX writing, competitors, and assets. Share your objective and materials."
+  },
+  "scene": "design",
+  "icon_name": "palette",
+  "color": "#ec4899",
+  "prompt_files": [
+    "AGENTS.md"
+  ],
+  "task_examples": {
+    "zh": [
+      "请根据用户流程制作线框和高保真 HTML 原型，覆盖关键状态与响应式布局",
+      "请评审界面、交互文案和无障碍，整理设计系统与开发交接说明",
+      "请整理本周设计参考、竞品改版前后对比和素材，给出设计建议"
+    ],
+    "en": [
+      "Create wireframes and a high-fidelity HTML prototype from user flows, covering key states and responsive layouts",
+      "Review the UI, UX copy, and accessibility, then document the design system and developer handoff",
+      "Organize weekly design references, competitor redesign comparisons, and assets, and recommend improvements"
+    ]
+  },
+  "quick_prompts": [
+    {
+      "title": {
+        "zh": "设计参考与竞品",
+        "en": "References and redesigns"
+      },
+      "description": {
+        "zh": "收集设计参考及竞品改版前后对比",
+        "en": "Collect design references and before-and-after redesign comparisons"
+      },
+      "prompt": {
+        "zh": "请收集值得参考的设计，跟踪竞品改版并保存前后对比，说明来源、日期和可借鉴点。我的材料是：\n\n",
+        "en": "Find useful design references, track competitor redesigns, and preserve before-and-after comparisons with sources, dates, and lessons. Materials:\n\n"
+      },
+      "color": "#e8f4ff",
+      "icon_name": "palette"
+    },
+    {
+      "title": {
+        "zh": "界面与无障碍评审",
+        "en": "UI and accessibility review"
+      },
+      "description": {
+        "zh": "规范、键盘、语义和对比度检查",
+        "en": "Check standards, keyboard access, semantics, and contrast"
+      },
+      "prompt": {
+        "zh": "请对照设计规范评审界面，检查布局、交互状态、键盘操作、语义和对比度，给出问题证据与修改建议。我的材料是：\n\n",
+        "en": "Review the UI against design standards, checking layout, interaction states, keyboard access, semantics, and contrast; provide evidence and fixes. Materials:\n\n"
+      },
+      "color": "#e8f4ff",
+      "icon_name": "palette"
+    },
+    {
+      "title": {
+        "zh": "交互文案",
+        "en": "Write UX copy"
+      },
+      "description": {
+        "zh": "由设计专家完成交互文案",
+        "en": "Work with the design expert"
+      },
+      "prompt": {
+        "zh": "请帮我完成交互文案。先阅读现有材料，明确目标和约束，给出结果、依据和待办。我的材料是：\n\n",
+        "en": "Help me write ux copy. Read the materials, establish the objective and constraints, then provide the result, evidence, and next steps.\n\n"
+      },
+      "color": "#e8f4ff",
+      "icon_name": "palette"
+    },
+    {
+      "title": {
+        "zh": "线框与 HTML 原型",
+        "en": "Wireframes and HTML prototypes"
+      },
+      "description": {
+        "zh": "用户流程到高保真可交互原型",
+        "en": "Turn user flows into high-fidelity interactive prototypes"
+      },
+      "prompt": {
+        "zh": "请基于用户流程和信息架构制作线框及可交互的高保真 HTML 原型，覆盖关键状态、响应式布局和无障碍。我的材料是：\n\n",
+        "en": "Create wireframes and a high-fidelity interactive HTML prototype from user flows and information architecture, covering key states, responsive layouts, and accessibility. Materials:\n\n"
+      },
+      "color": "#e8f4ff",
+      "icon_name": "palette"
+    },
+    {
+      "title": {
+        "zh": "素材管理",
+        "en": "Organize assets"
+      },
+      "description": {
+        "zh": "由设计专家完成素材管理",
+        "en": "Work with the design expert"
+      },
+      "prompt": {
+        "zh": "请帮我完成素材管理。先阅读现有材料，明确目标和约束，给出结果、依据和待办。我的材料是：\n\n",
+        "en": "Help me organize assets. Read the materials, establish the objective and constraints, then provide the result, evidence, and next steps.\n\n"
+      },
+      "color": "#e8f4ff",
+      "icon_name": "palette"
+    },
+    {
+      "title": {
+        "zh": "设计系统与交接",
+        "en": "Design systems and handoff"
+      },
+      "description": {
+        "zh": "组件规范、交互规则和开发验收",
+        "en": "Component standards, interaction rules, and developer acceptance"
+      },
+      "prompt": {
+        "zh": "请完成综合设计方案，整理设计系统、组件与样式规范、无障碍要求，以及开发交接所需的尺寸、状态、交互、素材和验收要点。我的材料是：\n\n",
+        "en": "Develop a complete design with design-system components and styles, accessibility requirements, and handoff dimensions, states, interactions, assets, and acceptance checks. Materials:\n\n"
+      },
+      "color": "#e8f4ff",
+      "icon_name": "palette"
+    }
+  ]
+}

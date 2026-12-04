@@ -792,6 +792,9 @@ export default function ExpertsPage() {
         onRequestCreate={(expert) =>
           setCreateSource({ kind: "market", expert })
         }
+        onRequestBuiltin={(expert) =>
+          setCreateSource({ kind: "builtin", expert })
+        }
       />
     ),
     [

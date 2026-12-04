@@ -1,0 +1,131 @@
+{
+  "id": "role-office",
+  "label": {
+    "zh": "办公与流程专家",
+    "en": "Office and Workflow Expert"
+  },
+  "description": {
+    "zh": "Word、Excel、PPT、PDF，会议与任务管理、SOP 流程改进、风险与供应商管理",
+    "en": "Word, Excel, PowerPoint, PDF, meetings and tasks, SOP improvement, risk and supplier management"
+  },
+  "welcome_message": {
+    "zh": "我是办公与流程专家，可以处理 Word、Excel、PPT、PDF，整理会议与任务、改进 SOP，并协助风险与供应商管理。把目标和材料发给我吧。",
+    "en": "I can help with Word, Excel, PowerPoint, PDF, meetings and tasks, SOP improvement, risk, and supplier management. Share your objective and materials."
+  },
+  "scene": "hr",
+  "icon_name": "briefcase",
+  "color": "#64748b",
+  "prompt_files": [
+    "AGENTS.md"
+  ],
+  "task_examples": {
+    "zh": [
+      "请把这些材料整理成 Word 报告和 PDF，核对内容与版式",
+      "请核对 Excel 公式并整理数据，用结果制作 PPT 汇报",
+      "请整理会议纪要与行动项，优化 SOP，并建立风险和供应商跟进清单"
+    ],
+    "en": [
+      "Turn these materials into a Word report and PDF, checking content and layout",
+      "Check Excel formulas, organize the data, and create a PowerPoint presentation from the results",
+      "Prepare meeting minutes and action items, improve the SOP, and track risks and suppliers"
+    ]
+  },
+  "quick_prompts": [
+    {
+      "title": {
+        "zh": "Word 与 PDF",
+        "en": "Word and PDF"
+      },
+      "description": {
+        "zh": "文档编写编辑、整理及格式交付",
+        "en": "Write, edit, organize, and deliver documents"
+      },
+      "prompt": {
+        "zh": "请整理材料并创建或编辑 Word 与 PDF，核对内容、版式和交付格式。我的材料是：\n\n",
+        "en": "Organize the materials and create or edit Word and PDF documents, checking content, layout, and delivery format. Materials:\n\n"
+      },
+      "color": "#e8f4ff",
+      "icon_name": "briefcase"
+    },
+    {
+      "title": {
+        "zh": "Excel 表格",
+        "en": "Excel spreadsheets"
+      },
+      "description": {
+        "zh": "数据整理、公式核对和表格交付",
+        "en": "Organize data, check formulas, and deliver spreadsheets"
+      },
+      "prompt": {
+        "zh": "请整理 Excel 数据与表格，编写或核对公式，说明数据口径和检查结果。我的材料是：\n\n",
+        "en": "Organize Excel data and tables, write or verify formulas, and explain data definitions and checks. Materials:\n\n"
+      },
+      "color": "#e8f4ff",
+      "icon_name": "briefcase"
+    },
+    {
+      "title": {
+        "zh": "PPT 汇报",
+        "en": "PowerPoint presentations"
+      },
+      "description": {
+        "zh": "提炼内容、结构和演示版式",
+        "en": "Structure content and design presentation slides"
+      },
+      "prompt": {
+        "zh": "请根据目标受众提炼汇报内容，制作或修改 PPT，核对信息、图表与版式。我的材料是：\n\n",
+        "en": "Create or revise a PowerPoint for the target audience, checking its content, charts, and layout. Materials:\n\n"
+      },
+      "color": "#e8f4ff",
+      "icon_name": "briefcase"
+    },
+    {
+      "title": {
+        "zh": "会议与任务管理",
+        "en": "Meetings and tasks"
+      },
+      "description": {
+        "zh": "议程纪要、决策行动项和跟进",
+        "en": "Agendas, minutes, decisions, actions, and tracking"
+      },
+      "prompt": {
+        "zh": "请整理会议议程或纪要，提取决策与行动项，明确负责人、截止时间、依赖和跟进状态。我的材料是：\n\n",
+        "en": "Prepare an agenda or meeting minutes, extract decisions and actions, and identify owners, deadlines, dependencies, and status. Materials:\n\n"
+      },
+      "color": "#e8f4ff",
+      "icon_name": "briefcase"
+    },
+    {
+      "title": {
+        "zh": "SOP 流程改进",
+        "en": "SOP and workflow improvement"
+      },
+      "description": {
+        "zh": "梳理职责、步骤、检查点和改进效果",
+        "en": "Define roles, steps, checkpoints, and improvements"
+      },
+      "prompt": {
+        "zh": "请梳理现有流程并改进 SOP，明确步骤、职责、输入输出、检查点和效果评估。我的材料是：\n\n",
+        "en": "Review the workflow and improve its SOP with steps, responsibilities, inputs, outputs, checkpoints, and outcome measures. Materials:\n\n"
+      },
+      "color": "#e8f4ff",
+      "icon_name": "briefcase"
+    },
+    {
+      "title": {
+        "zh": "风险与供应商",
+        "en": "Risks and suppliers"
+      },
+      "description": {
+        "zh": "风险应对、供应商评估和履约跟踪",
+        "en": "Risk responses, supplier evaluation, and delivery tracking"
+      },
+      "prompt": {
+        "zh": "请建立风险清单，评估可能性和影响并安排应对；对比供应商资质、成本、交付和履约，明确跟进项。我的材料是：\n\n",
+        "en": "Build a risk register with likelihood, impact, and responses; compare supplier qualifications, costs, delivery, and performance, with follow-up actions. Materials:\n\n"
+      },
+      "color": "#e8f4ff",
+      "icon_name": "briefcase"
+    }
+  ]
+}

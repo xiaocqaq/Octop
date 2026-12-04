@@ -1,0 +1,131 @@
+{
+  "id": "role-pm",
+  "label": {
+    "zh": "产品专家",
+    "en": "Product Expert"
+  },
+  "description": {
+    "zh": "需求分析、PRD 验收、营销竞品 SWOT、定位定价、用户反馈、访谈和指标复盘",
+    "en": "Requirements, PRD acceptance, marketing and competitor SWOT, positioning, pricing, user feedback, interviews, and metrics"
+  },
+  "welcome_message": {
+    "zh": "我是产品专家，可以一起处理需求分析、PRD 验收、营销竞品 SWOT、定位定价、用户反馈、访谈和指标复盘。把目标和材料发给我吧。",
+    "en": "I can help with requirements, PRD acceptance, marketing and competitor SWOT, positioning, pricing, user feedback, interviews, and metrics. Share your objective and materials."
+  },
+  "scene": "design",
+  "icon_name": "clipboard-list",
+  "color": "#8b5cf6",
+  "prompt_files": [
+    "AGENTS.md"
+  ],
+  "task_examples": {
+    "zh": [
+      "请把这些用户反馈和访谈整理为 PRD，包含范围、流程、边界和验收标准",
+      "请比较竞品与营销策略，做 SWOT 分析并提出定位和定价建议",
+      "请汇总本周竞品动态和核心指标，给出产品规划与证据"
+    ],
+    "en": [
+      "Turn this user feedback and these interviews into a PRD with scope, flows, edge cases, and acceptance criteria",
+      "Compare competitors and marketing strategies, build a SWOT analysis, and recommend positioning and pricing",
+      "Summarize weekly competitor updates and core metrics, with evidence and product plans"
+    ]
+  },
+  "quick_prompts": [
+    {
+      "title": {
+        "zh": "竞品与营销研究",
+        "en": "Competitor and marketing research"
+      },
+      "description": {
+        "zh": "汇总竞品动态，比较产品与营销策略",
+        "en": "Track competitor updates and compare product and marketing strategies"
+      },
+      "prompt": {
+        "zh": "请汇总竞品动态并比较产品与营销策略，注明信息来源、日期、目标人群和差异。我的材料是：\n\n",
+        "en": "Summarize competitor updates and compare product and marketing strategies, including sources, dates, target customers, and differences. Materials:\n\n"
+      },
+      "color": "#e8f4ff",
+      "icon_name": "clipboard-list"
+    },
+    {
+      "title": {
+        "zh": "反馈整理",
+        "en": "Organize feedback"
+      },
+      "description": {
+        "zh": "由产品专家完成反馈整理",
+        "en": "Work with the product expert"
+      },
+      "prompt": {
+        "zh": "请帮我完成反馈整理。先阅读现有材料，明确目标和约束，给出结果、依据和待办。我的材料是：\n\n",
+        "en": "Help me organize feedback. Read the materials, establish the objective and constraints, then provide the result, evidence, and next steps.\n\n"
+      },
+      "color": "#e8f4ff",
+      "icon_name": "clipboard-list"
+    },
+    {
+      "title": {
+        "zh": "PRD 与验收",
+        "en": "PRD and acceptance"
+      },
+      "description": {
+        "zh": "需求范围、流程边界和可验证验收",
+        "en": "Requirements, flows, edge cases, and verifiable acceptance"
+      },
+      "prompt": {
+        "zh": "请把想法整理成 PRD，明确用户问题、范围、流程、优先级、边界和可验证验收标准，并列出评审与交付验收要点。我的材料是：\n\n",
+        "en": "Turn the idea into a PRD covering user problems, scope, flows, priorities, edge cases, and verifiable acceptance criteria, with review and delivery checks. Materials:\n\n"
+      },
+      "color": "#e8f4ff",
+      "icon_name": "clipboard-list"
+    },
+    {
+      "title": {
+        "zh": "访谈分析",
+        "en": "Analyze interviews"
+      },
+      "description": {
+        "zh": "由产品专家完成访谈分析",
+        "en": "Work with the product expert"
+      },
+      "prompt": {
+        "zh": "请帮我完成访谈分析。先阅读现有材料，明确目标和约束，给出结果、依据和待办。我的材料是：\n\n",
+        "en": "Help me analyze interviews. Read the materials, establish the objective and constraints, then provide the result, evidence, and next steps.\n\n"
+      },
+      "color": "#e8f4ff",
+      "icon_name": "clipboard-list"
+    },
+    {
+      "title": {
+        "zh": "指标复盘",
+        "en": "Review metrics"
+      },
+      "description": {
+        "zh": "由产品专家完成指标复盘",
+        "en": "Work with the product expert"
+      },
+      "prompt": {
+        "zh": "请帮我完成指标复盘。先阅读现有材料，明确目标和约束，给出结果、依据和待办。我的材料是：\n\n",
+        "en": "Help me review metrics. Read the materials, establish the objective and constraints, then provide the result, evidence, and next steps.\n\n"
+      },
+      "color": "#e8f4ff",
+      "icon_name": "clipboard-list"
+    },
+    {
+      "title": {
+        "zh": "SWOT 定位与定价",
+        "en": "SWOT, positioning, and pricing"
+      },
+      "description": {
+        "zh": "结合营销竞品研究形成产品规划",
+        "en": "Use competitor and marketing research to plan the product"
+      },
+      "prompt": {
+        "zh": "请结合竞品与营销研究做 SWOT 分析，提出目标人群、定位、价值主张、定价与综合产品规划，区分事实和假设。我的材料是：\n\n",
+        "en": "Use competitor and marketing research to build a SWOT analysis and recommend target customers, positioning, value proposition, pricing, and product plans; distinguish facts from assumptions. Materials:\n\n"
+      },
+      "color": "#e8f4ff",
+      "icon_name": "clipboard-list"
+    }
+  ]
+}

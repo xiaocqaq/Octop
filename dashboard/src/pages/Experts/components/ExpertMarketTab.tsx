@@ -38,11 +38,14 @@ import {
 import { iconForName } from "./iconForName";
 import { MARKET_SCENE_FEATURED, visibleMarketExperts } from "./marketFeatured";
 import styles from "../index.module.less";
+import RoleExpertMarket from "./RoleExpertMarket";
+import type { ExpertSummary } from "./ExpertCard";
 
 interface ExpertMarketTabProps {
   lang: "zh" | "en";
   installedExpertIds: Set<string>;
   onRequestCreate: (expert: MarketExpert) => void;
+  onRequestBuiltin: (expert: ExpertSummary) => void;
   publishedExperts: PublishedExpert[];
   publishedLoading: boolean;
   onInstallPublished: (expert: PublishedExpert) => void;
@@ -52,6 +55,7 @@ interface ExpertMarketTabProps {
 const SCENE_ALL = "";
 const SOURCE_REMOTE = "remote";
 const SOURCE_PUBLISHED = "published";
+const SOURCE_ROLES = "roles";
 
 function descOf(expert: MarketExpert, lang: "zh" | "en"): string {
   return pickLocale(expert.description, lang) || "";
@@ -87,6 +91,7 @@ export default function ExpertMarketTab({
   lang,
   installedExpertIds,
   onRequestCreate,
+  onRequestBuiltin,
   publishedExperts,
   publishedLoading,
   onInstallPublished,
@@ -97,9 +102,10 @@ export default function ExpertMarketTab({
   const [scenes, setScenes] = useState<string[]>([]);
   const [activeScene, setActiveScene] = useState(MARKET_SCENE_FEATURED);
   const [source, setSource] = useState<
-    typeof SOURCE_REMOTE | typeof SOURCE_PUBLISHED
+    typeof SOURCE_REMOTE | typeof SOURCE_PUBLISHED | typeof SOURCE_ROLES
   >(SOURCE_REMOTE);
   const [keyword, setKeyword] = useState("");
+  const [roleRevision, setRoleRevision] = useState(0);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [loadFailed, setLoadFailed] = useState(false);
@@ -154,12 +160,16 @@ export default function ExpertMarketTab({
 
   useEffect(() => {
     const gen = ++reqGen.current;
+    if (source !== SOURCE_REMOTE) {
+      setRefreshing(false);
+      return;
+    }
     const query = keyword;
     const timer = setTimeout(() => {
       void fetchMarket(query, gen);
     }, 300);
     return () => clearTimeout(timer);
-  }, [keyword, fetchMarket]);
+  }, [keyword, fetchMarket, source]);
 
   const reloadMarket = useCallback(() => {
     const gen = ++reqGen.current;
@@ -271,62 +281,72 @@ export default function ExpertMarketTab({
 
   return (
     <div className={styles.marketContainer}>
-      {!initialLoading && (
-        <div className={cx(styles.gridToolbar, styles.marketSourceRow)}>
-          <div className={styles.marketSourceTabs} role="tablist">
-            <button
-              type="button"
-              role="tab"
-              aria-selected={source === SOURCE_REMOTE}
-              className={cx(
-                styles.marketSourceTab,
-                source === SOURCE_REMOTE && styles.marketSourceTabActive,
-              )}
-              onClick={() => setSource(SOURCE_REMOTE)}
-            >
-              {t("experts.marketSourceRemote")}
-            </button>
-            <button
-              type="button"
-              role="tab"
-              aria-selected={source === SOURCE_PUBLISHED}
-              className={cx(
-                styles.marketSourceTab,
-                source === SOURCE_PUBLISHED && styles.marketSourceTabActive,
-              )}
-              onClick={() => setSource(SOURCE_PUBLISHED)}
-            >
-              {t("experts.published.scene")}
-            </button>
-          </div>
-          <div
-            className={cx(styles.gridToolbarRight, styles.marketToolbarRight)}
+      <div className={cx(styles.gridToolbar, styles.marketSourceRow)}>
+        <div className={styles.marketSourceTabs} role="tablist">
+          <button
+            type="button"
+            role="tab"
+            aria-selected={source === SOURCE_REMOTE}
+            className={cx(
+              styles.marketSourceTab,
+              source === SOURCE_REMOTE && styles.marketSourceTabActive,
+            )}
+            onClick={() => setSource(SOURCE_REMOTE)}
           >
-            <Input
-              className={styles.marketSearch}
-              prefix={<Search size={14} />}
-              allowClear
-              value={keyword}
-              placeholder={t("experts.marketSearchPlaceholder")}
-              onChange={(e) => setKeyword(e.target.value)}
-            />
-            <button
-              className={styles.toolbarIconBtn}
-              disabled={refreshing}
-              onClick={() => {
-                onPublishedChanged();
-                reloadMarket();
-              }}
-              type="button"
-            >
-              <RefreshCw
-                size={14}
-                className={refreshing ? styles.spinning : undefined}
-              />
-            </button>
-          </div>
+            {t("experts.marketSourceRemote")}
+          </button>
+          <button
+            type="button"
+            role="tab"
+            aria-selected={source === SOURCE_ROLES}
+            className={cx(
+              styles.marketSourceTab,
+              source === SOURCE_ROLES && styles.marketSourceTabActive,
+            )}
+            onClick={() => setSource(SOURCE_ROLES)}
+          >
+            {t("expertRoles.title")}
+          </button>
+          <button
+            type="button"
+            role="tab"
+            aria-selected={source === SOURCE_PUBLISHED}
+            className={cx(
+              styles.marketSourceTab,
+              source === SOURCE_PUBLISHED && styles.marketSourceTabActive,
+            )}
+            onClick={() => setSource(SOURCE_PUBLISHED)}
+          >
+            {t("experts.published.scene")}
+          </button>
         </div>
-      )}
+        <div className={cx(styles.gridToolbarRight, styles.marketToolbarRight)}>
+          <Input
+            className={styles.marketSearch}
+            prefix={<Search size={14} />}
+            allowClear
+            value={keyword}
+            placeholder={t("experts.marketSearchPlaceholder")}
+            onChange={(e) => setKeyword(e.target.value)}
+          />
+          <button
+            className={styles.toolbarIconBtn}
+            disabled={refreshing}
+            onClick={() => {
+              onPublishedChanged();
+              if (source === SOURCE_REMOTE) reloadMarket();
+              if (source === SOURCE_ROLES)
+                setRoleRevision((value) => value + 1);
+            }}
+            type="button"
+          >
+            <RefreshCw
+              size={14}
+              className={refreshing ? styles.spinning : undefined}
+            />
+          </button>
+        </div>
+      </div>
 
       {showSceneTabs ? (
         <PillScroller
@@ -338,7 +358,15 @@ export default function ExpertMarketTab({
         />
       ) : null}
 
-      {initialLoading ? (
+      {source === SOURCE_ROLES ? (
+        <RoleExpertMarket
+          key={roleRevision}
+          lang={lang}
+          query={keyword}
+          installedExpertIds={installedExpertIds}
+          onCreate={onRequestBuiltin}
+        />
+      ) : initialLoading && !publishedOnly ? (
         <div className={styles.marketStage}>
           <Spin />
         </div>

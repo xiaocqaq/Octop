@@ -1087,7 +1087,8 @@
       "emptyGuideStepHowDetail": "Create at least two experts under My Experts, then pick members (owned or shared) and a host model.",
       "emptyGuideStepChat": "How to chat",
       "emptyGuideStepChatDetail": "Open the team from the sidebar. The host schedules; members speak in the same room.",
-      "total": "{{count}} team(s)"
+      "total": "{{count}} team(s)",
+      "rosterHint": "Install the experts you need from the expert market, then add them to a team. Members must be running."
     },
     "goToMarket": "Go to Expert Market",
     "marketLoadFailed": "Failed to load the expert market",
@@ -8653,5 +8654,9 @@
     "skipRulesHint": "For example: one-off queries, casual small talk, temporary drafts, or noisy debugging output.",
     "skipRulesPlaceholder": "Describe what should be skipped during extraction (leave blank for built-in defaults)",
     "saveHint": "Saving applies immediately to experts set to \"Inherit global\" without affecting experts with custom overrides."
+  },
+  "expertRoles": {
+    "title": "Comprehensive experts",
+    "hint": "Seven comprehensive experts for development, product, design, QA, operations, data analysis, and office workflows. Each combines the skills for its area and can be installed and added to a team."
   }
 }

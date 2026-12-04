@@ -1,0 +1,131 @@
+{
+  "id": "role-ops",
+  "label": {
+    "zh": "运营与营销专家",
+    "en": "Operations and Marketing Expert"
+  },
+  "description": {
+    "zh": "广告文案、活动策划复盘、社媒、AARRR 增长实验、选题热点和用户反馈；业务运营而非服务器运维",
+    "en": "Ad copy, campaigns and retrospectives, social media, AARRR growth experiments, content topics, trends, and feedback; business operations rather than server administration"
+  },
+  "welcome_message": {
+    "zh": "我是运营与营销专家，可以一起处理广告文案、活动策划复盘、社媒、AARRR 增长实验、选题热点和用户反馈；业务运营而非服务器运维。把目标和材料发给我吧。",
+    "en": "I can help with ad copy, campaigns and retrospectives, social media, AARRR growth experiments, content topics, trends, and feedback; business operations rather than server administration. Share your objective and materials."
+  },
+  "scene": "marketing",
+  "icon_name": "megaphone",
+  "color": "#f97316",
+  "prompt_files": [
+    "AGENTS.md"
+  ],
+  "task_examples": {
+    "zh": [
+      "请按品牌口吻撰写广告和社媒内容，结合热点给出 3 个选题及互动回复建议",
+      "请制定活动策划与执行方案，结束后复盘数据、经验和用户反馈",
+      "请拆解 AARRR 增长漏斗并设计可衡量的实验，明确假设、指标和复盘标准"
+    ],
+    "en": [
+      "Write ad and social copy in the brand voice, with three topical content ideas and suggested replies",
+      "Plan and execute a campaign, then review its data, lessons, and user feedback",
+      "Analyze the AARRR funnel and design measurable experiments with hypotheses, metrics, and review criteria"
+    ]
+  },
+  "quick_prompts": [
+    {
+      "title": {
+        "zh": "选题与热点",
+        "en": "Content topics and trends"
+      },
+      "description": {
+        "zh": "每日选题、热点和评论区待回复",
+        "en": "Daily content ideas, trends, and comments needing replies"
+      },
+      "prompt": {
+        "zh": "请结合热点每天给出 3 个选题，分析评论区并标出需要回复的内容，说明依据和建议口吻。我的材料是：\n\n",
+        "en": "Use current trends to propose three daily content ideas, analyze comments, and flag replies with evidence and suggested tone. Materials:\n\n"
+      },
+      "color": "#e8f4ff",
+      "icon_name": "megaphone"
+    },
+    {
+      "title": {
+        "zh": "社媒运营",
+        "en": "Social media operations"
+      },
+      "description": {
+        "zh": "内容日历、发布素材和互动回复",
+        "en": "Content calendars, publishing materials, and replies"
+      },
+      "prompt": {
+        "zh": "请规划社媒内容日历，整理发布素材和互动回复建议，结合热点与反馈优化内容；实际发布遵循用户授权。我的材料是：\n\n",
+        "en": "Plan a social media content calendar, prepare publishing materials and replies, and improve content using trends and feedback; publish only within user authorization. Materials:\n\n"
+      },
+      "color": "#e8f4ff",
+      "icon_name": "megaphone"
+    },
+    {
+      "title": {
+        "zh": "广告与内容文案",
+        "en": "Ad and content copy"
+      },
+      "description": {
+        "zh": "按品牌口吻写广告、推文和活动文案",
+        "en": "Write ads, posts, and campaign copy in the brand voice"
+      },
+      "prompt": {
+        "zh": "请按我的品牌口吻撰写广告、推文和活动文案，明确受众、渠道、价值主张和行动引导。我的材料是：\n\n",
+        "en": "Write ad, social post, and campaign copy in my brand voice, defining the audience, channel, value proposition, and call to action. Materials:\n\n"
+      },
+      "color": "#e8f4ff",
+      "icon_name": "megaphone"
+    },
+    {
+      "title": {
+        "zh": "活动策划与复盘",
+        "en": "Campaign planning and review"
+      },
+      "description": {
+        "zh": "活动执行、数据和经验复盘",
+        "en": "Campaign execution, data, and lessons"
+      },
+      "prompt": {
+        "zh": "请制定活动目标、节奏、资源和执行计划，并根据结果整理数据、用户反馈、经验和改进建议。我的材料是：\n\n",
+        "en": "Plan campaign goals, timing, resources, and execution, then review results, data, feedback, lessons, and improvements. Materials:\n\n"
+      },
+      "color": "#e8f4ff",
+      "icon_name": "megaphone"
+    },
+    {
+      "title": {
+        "zh": "用户反馈",
+        "en": "Analyze feedback"
+      },
+      "description": {
+        "zh": "由运营与营销专家完成用户反馈",
+        "en": "Work with the operations and marketing expert"
+      },
+      "prompt": {
+        "zh": "请帮我完成用户反馈。先阅读现有材料，明确目标和约束，给出结果、依据和待办。我的材料是：\n\n",
+        "en": "Help me analyze feedback. Read the materials, establish the objective and constraints, then provide the result, evidence, and next steps.\n\n"
+      },
+      "color": "#e8f4ff",
+      "icon_name": "megaphone"
+    },
+    {
+      "title": {
+        "zh": "AARRR 增长实验",
+        "en": "AARRR growth experiments"
+      },
+      "description": {
+        "zh": "增长漏斗拆解与可衡量实验",
+        "en": "Analyze growth funnels and design measurable experiments"
+      },
+      "prompt": {
+        "zh": "请拆解 AARRR 的获客、激活、留存、收入和推荐环节，制定综合运营增长实验，明确假设、分组、指标、周期和复盘标准。我的材料是：\n\n",
+        "en": "Analyze AARRR acquisition, activation, retention, revenue, and referral; plan growth experiments with hypotheses, groups, metrics, duration, and review criteria. Materials:\n\n"
+      },
+      "color": "#e8f4ff",
+      "icon_name": "megaphone"
+    }
+  ]
+}

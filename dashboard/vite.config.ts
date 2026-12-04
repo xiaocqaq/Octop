@@ -6,6 +6,7 @@ import { VitePWA } from "vite-plugin-pwa";
 import path from "path";
 
 import { monacoSameOrigin } from "./vite/monaco.ts";
+import { browserLibrariesSameOrigin } from "./vite/browserLibraries.ts";
 import { suppressViteDisconnectReload } from "./vite/suppress-disconnect-reload.ts";
 
 // serialize-javascript@7 (pulled in by vite-plugin-pwa → @rollup/plugin-terser)
@@ -151,6 +152,7 @@ export default defineConfig(({ mode }) => {
     },
     plugins: [
       monacoSameOrigin(__dirname),
+      browserLibrariesSameOrigin(__dirname, viteBase),
       suppressViteDisconnectReload(),
       react(),
       svgr(),
@@ -225,7 +227,7 @@ export default defineConfig(({ mode }) => {
               // Vite emits content-hashed assets (assets/name.[hash].js).
               // CacheFirst is correct: a new deploy uses new URLs.
               // NetworkFirst would prefer a post-deploy 404 over the cache.
-              urlPattern: /\/assets\/.*\.(js|css)$/,
+              urlPattern: /\/assets\/.*\.(m?js|css)$/,
               handler: "CacheFirst",
               options: {
                 cacheName: "static-chunks",

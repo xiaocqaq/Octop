@@ -48,6 +48,7 @@ _EXPORT_ROOT_MD = frozenset(
         "USER.md",
         "AGENTS.md",
         "TOOLS.md",
+        "CONNECTORS.md",
         "HEARTBEAT.md",
         "PROACTIVE.md",
     }
@@ -55,6 +56,8 @@ _EXPORT_ROOT_MD = frozenset(
 _SEEDABLE_GLOB_PATTERNS = (
     "*.md",
     "skills/**/*",
+    "expert_sources/**/*",
+    "MERGED_SOURCES.json",
     "agents/*.md",
     ".octop/skills/**/*",
     ".octop/agents/*.md",
@@ -285,8 +288,8 @@ def _is_seedable_path(path: str) -> bool:
     if basename.startswith(_MEMORY_SQLITE_PREFIX):
         return False
     if len(parts) == 1:
-        return basename in _EXPORT_ROOT_MD
-    if parts[0] == "skills":
+        return basename in _EXPORT_ROOT_MD or basename == "MERGED_SOURCES.json"
+    if parts[0] in {"skills", "expert_sources"}:
         return True
     if parts[0] == "agents":
         return basename.endswith(".md")

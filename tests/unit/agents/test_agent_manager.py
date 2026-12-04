@@ -181,6 +181,85 @@ def _row(
     )
 
 
+@pytest.mark.parametrize("cloud", [False, True])
+@pytest.mark.parametrize("failure", [False, True])
+async def test_deferred_role_seed_after_cloud_start(
+    manager: AgentManager, monkeypatch: pytest.MonkeyPatch, cloud: bool, failure: bool
+) -> None:
+    manager._repos.agent_repo.create(
+        agent_id="role-bootstrap", user_id=None, name="role-bootstrap", template_name="role-office"
+    )
+    row = manager._repos.agent_repo.get("role-bootstrap")
+    assert row is not None
+    agent = MagicMock()
+    seed = AsyncMock(
+        side_effect=OctopError(ErrorCode.EXPERT_MARKET_FAILED, "source unavailable")
+        if failure
+        else None
+    )
+    rollback = AsyncMock()
+    monkeypatch.setattr(manager, "_start_agent", AsyncMock(return_value=agent))
+    monkeypatch.setattr(manager, "_spec_is_opensandbox", lambda _spec: cloud)
+    monkeypatch.setattr(manager, "_seed_expert_template", seed)
+    monkeypatch.setattr(manager, "_abort_incomplete_create", rollback)
+    await manager._complete_create_bootstrap(row)
+    assert seed.await_count == int(cloud)
+    assert rollback.await_count == int(cloud and failure)
+    if cloud and failure:
+        rollback.assert_awaited_once_with(row.agent_id)
+        agent.reload_subagents.assert_not_called()
+    else:
+        agent.reload_subagents.assert_called_once()
+
+
+async def test_synchronous_cloud_role_seed_failure_rolls_back(
+    manager: AgentManager, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from octop.infra.agents.manager import AgentCreateSpec
+
+    manager._harness_manager = MagicMock()
+    error = OctopError(ErrorCode.EXPERT_MARKET_FAILED, "source unavailable")
+    seed = AsyncMock(side_effect=[None, error])
+    rollback = AsyncMock()
+    monkeypatch.setattr(manager, "_start_agent", AsyncMock(return_value=MagicMock()))
+    monkeypatch.setattr(manager, "_spec_is_opensandbox", lambda _spec: True)
+    monkeypatch.setattr(manager, "_seed_expert_template", seed)
+    monkeypatch.setattr(manager, "_abort_incomplete_create", rollback)
+    with pytest.raises(OctopError, match="source unavailable"):
+        await manager.create(AgentCreateSpec(name="role-cloud", template_name="role-office"))
+    assert seed.await_count == 2
+    rollback.assert_awaited_once()
+
+
+@pytest.mark.parametrize("source", ["portal", "published", None])
+async def test_general_office_merge_only_for_portal_creation(
+    manager: AgentManager, tmp_path: Path, monkeypatch: pytest.MonkeyPatch, source: str | None
+) -> None:
+    from octop.infra.agents.experts.catalog import ExpertCatalog
+
+    root = tmp_path / "market"
+    expert_dir = root / "general-assistant"
+    expert_dir.mkdir(parents=True)
+    (expert_dir / "manifest.json").write_text(json.dumps({"id": "general-assistant"}))
+    (expert_dir / "AGENTS.md").write_text("Original")
+    manager._expert_catalog = ExpertCatalog(tmp_path / "bundled", extra_roots=[root])
+    manager._expert_catalog.refresh()
+    manager._repos.agent_repo.create(
+        agent_id="general-office",
+        user_id=None,
+        name="general-office",
+        template_name="general-assistant",
+        config_json=json.dumps({"expert_source": {"type": source}}),
+    )
+    row = manager._repos.agent_repo.get("general-office")
+    assert row is not None
+    seed = AsyncMock(return_value=1)
+    monkeypatch.setattr("octop.infra.agents.experts.catalog.seed_expert_directory", seed)
+    await manager._seed_expert_template(row, "general-assistant")
+    assert seed.await_args is not None
+    assert seed.await_args.kwargs["merge_sources"] is (source == "portal")
+
+
 def test_inject_gateway_tools_skips_empty_host_configs() -> None:
     from octop.infra.connectors.builder import inject_missing_gateway_tools
 

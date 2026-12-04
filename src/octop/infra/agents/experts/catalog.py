@@ -12,6 +12,7 @@ Templates are discovered at server start by :class:`ExpertCatalog`.
 
 from __future__ import annotations
 
+import asyncio
 import json
 import logging
 from dataclasses import dataclass, field
@@ -242,6 +243,7 @@ async def seed_expert_directory(
     expert_dir: Path,
     workspace: BackendWorkspace,
     seed_paths: list[str] | None = None,
+    merge_sources: bool = False,
 ) -> int:
     """Upload expert template files into *workspace*, including welcome manifest.
 
@@ -259,7 +261,43 @@ async def seed_expert_directory(
         pairs.append((rel.lstrip("/"), fpath.read_bytes()))
     manifest_path = expert_dir / MANIFEST_FILENAME
     if manifest_path.is_file():
-        pairs.append((WORKSPACE_MANIFEST_PATH, manifest_path.read_bytes()))
+        from octop.infra.agents.experts.merged import merged_expert_files
+
+        manifest_bytes = manifest_path.read_bytes()
+        manifest_data = json.loads(manifest_bytes)
+        expert_id = str(manifest_data.get("id") or "")
+        # Only bundled/portal creation opts in; published snapshots remain immutable.
+        if merge_sources:
+            from octop.infra.market.errors import PortalMarketError
+
+            additions = await asyncio.get_running_loop().run_in_executor(
+                None, merged_expert_files, expert_id
+            )
+            contents = dict(pairs)
+            for rel, content in additions:
+                if rel in contents and contents[rel] != content:
+                    raise PortalMarketError(f"merged expert skill conflict: {rel}")
+                contents[rel] = content
+            if expert_id == "general-assistant":
+                from octop.infra.market.experts import GENERAL_ASSISTANT_DESCRIPTION
+
+                office_prompt = (
+                    "\n\n## 办公能力 / Office capabilities\n"
+                    "保留原有通用助手职责，并支持 Word、Excel、PPT、PDF 的创建、编辑与整理。"
+                    "按任务读取 MERGED_SOURCES.json 和对应 skills/<slug>/SKILL.md，"
+                    "保留原文件并检查数据、公式、版式和交付格式；如实报告验证结果。\n"
+                    "Keep the original general assistant responsibilities. Use the bundled skills "
+                    "for Word, Excel, PowerPoint and PDF tasks; check data, formulas, layout and "
+                    "deliverables, and report what was verified.\n"
+                )
+                contents["AGENTS.md"] = contents.get("AGENTS.md", b"") + office_prompt.encode()
+                manifest_data["prompt_files"] = list(
+                    dict.fromkeys([*manifest_data.get("prompt_files", []), "AGENTS.md"])
+                )
+                manifest_data["description"] = GENERAL_ASSISTANT_DESCRIPTION
+                manifest_bytes = json.dumps(manifest_data, ensure_ascii=False, indent=2).encode()
+            pairs = list(contents.items())
+        pairs.append((WORKSPACE_MANIFEST_PATH, manifest_bytes))
     if not pairs:
         return 0
     await workspace.aupload_many(pairs)

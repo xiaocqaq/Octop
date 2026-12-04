@@ -78,13 +78,20 @@ async def bootstrap_default_agent(
             "expert template not found",
         )
     loc = normalize_locale(locale)
+    config_extra: dict[str, Any] = {"backend": default_home_local_backend(root_dir=root_dir)}
+    if not catalog.is_bundled(template_id):
+        config_extra["expert_source"] = {
+            "type": "portal",
+            "kind": "library",
+            "slug": template_id,
+        }
     spec = build_create_spec_from_expert(
         expert_id=template_id,
         expert=expert,
         user_id=user_id,
         agent_id=agent_id,
         locale=loc,
-        config_extra={"backend": default_home_local_backend(root_dir=root_dir)},
+        config_extra=config_extra,
     )
     row = await registry.create(spec, defer_bootstrap=True)
     await _install_supplements(registry, row)

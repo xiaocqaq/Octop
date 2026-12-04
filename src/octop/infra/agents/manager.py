@@ -1124,7 +1124,11 @@ class AgentManager:
                     await self._abort_incomplete_create(agent_id)
                     raise
             elif spec.template_name:
-                await self._seed_expert_template(row, spec.template_name)
+                try:
+                    await self._seed_expert_template(row, spec.template_name)
+                except Exception:
+                    await self._abort_incomplete_create(agent_id)
+                    raise
             if workspace_initializer is not None:
                 try:
                     workspace = self._backend_workspace_for_row(row)
@@ -1160,7 +1164,11 @@ class AgentManager:
                         )
                 elif agent is not None and spec.template_name:
                     if self._spec_is_opensandbox(self._backend_spec_for_row(row)):
-                        await self._seed_expert_template(row, spec.template_name)
+                        try:
+                            await self._seed_expert_template(row, spec.template_name)
+                        except Exception:
+                            await self._abort_incomplete_create(agent_id)
+                            raise
                     reload = getattr(agent, "reload_subagents", None)
                     if callable(reload):
                         await asyncio.to_thread(reload)
@@ -4118,13 +4126,20 @@ class AgentManager:
     # ------------------------------------------------------------------
 
     async def _complete_create_bootstrap(self, row: AgentRow) -> None:
-        """Start harness runtime after create (expert files are already seeded on disk)."""
+        """Start runtime and finish expert seeding for ephemeral cloud workspaces."""
         try:
             fresh = self._repos.agent_repo.get(row.agent_id)
             if fresh is None:
                 return
             agent = await self._start_agent(fresh, init_workspace=True)
             if agent is not None and fresh.template_name:
+                if self._spec_is_opensandbox(self._backend_spec_for_row(fresh)):
+                    try:
+                        await self._seed_expert_template(fresh, fresh.template_name)
+                    except Exception:
+                        async with self._lock:
+                            await self._abort_incomplete_create(fresh.agent_id)
+                        raise
                 reload = getattr(agent, "reload_subagents", None)
                 if callable(reload):
                     await asyncio.to_thread(reload)
@@ -4557,8 +4572,22 @@ class AgentManager:
                 expert_dir=expert_dir,
                 workspace=workspace,
                 seed_paths=expert.files,
+                merge_sources=self._expert_catalog.is_bundled(template_name)
+                or (
+                    template_name == "general-assistant"
+                    and parse_config_json(row.config_json).get("expert_source", {}).get("type")
+                    == "portal"
+                ),
             )
         except Exception as exc:
+            from octop.infra.market.errors import PortalMarketError, local_network_error
+
+            if isinstance(exc, PortalMarketError):
+                raise local_network_error(exc) or OctopError(
+                    ErrorCode.EXPERT_MARKET_FAILED,
+                    "expert market package failed",
+                    details={"reason": "package_invalid"},
+                ) from exc
             logger.warning(
                 "Agent %s: expert template %r seed failed: %s",
                 row.agent_id,
