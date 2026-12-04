@@ -13,6 +13,7 @@
     "en": "I can help with engineering, refactoring, step-by-step coding coaching, review, debugging, research, releases, and open-source updates. Share your objective and materials."
   },
   "scene": "tech",
+  "icon_url": "/experts/avatars/scene-tech.svg",
   "icon_name": "code",
   "color": "#3b82f6",
   "prompt_files": [

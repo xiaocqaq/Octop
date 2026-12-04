@@ -12,6 +12,10 @@ def test_role_templates_are_discoverable_and_have_real_seed_files() -> None:
     assert {
         f"role-{group}" for group in ("dev", "pm", "design", "qa", "ops", "data", "office")
     } == {item.id for item in roles}
+    # Role cards must not all fall back to the same generic portrait.
+    avatars = {summary.icon_url for summary in roles}
+    assert len(avatars) == len(roles)
+    assert all(avatar and avatar != "/experts/avatars/scene-default.svg" for avatar in avatars)
     for summary in roles:
         expert = catalog.get(summary.id)
         assert expert is not None

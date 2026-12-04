@@ -13,6 +13,7 @@
     "en": "I can help with wireframes, high-fidelity HTML prototypes, design systems, accessibility, handoff, references, UI reviews, UX writing, competitors, and assets. Share your objective and materials."
   },
   "scene": "design",
+  "icon_url": "/experts/avatars/scene-design.svg",
   "icon_name": "palette",
   "color": "#ec4899",
   "prompt_files": [

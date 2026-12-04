@@ -13,6 +13,7 @@
     "en": "I can help with ad copy, campaigns and retrospectives, social media, AARRR growth experiments, content topics, trends, and feedback; business operations rather than server administration. Share your objective and materials."
   },
   "scene": "marketing",
+  "icon_url": "/experts/avatars/scene-marketing.svg",
   "icon_name": "megaphone",
   "color": "#f97316",
   "prompt_files": [

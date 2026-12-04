@@ -13,6 +13,7 @@
     "en": "I can help with Word, Excel, PowerPoint, PDF, meetings and tasks, SOP improvement, risk, and supplier management. Share your objective and materials."
   },
   "scene": "hr",
+  "icon_url": "/experts/avatars/office-automation.svg",
   "icon_name": "briefcase",
   "color": "#64748b",
   "prompt_files": [

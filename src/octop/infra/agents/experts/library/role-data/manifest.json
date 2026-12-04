@@ -13,6 +13,7 @@
     "en": "I can help with statistical inference, tests and regression, business profit, financial budgets, sales funnels and customers, metrics, SQL, cleaning, anomalies, reports, and industry research. Share your objective and materials."
   },
   "scene": "finance",
+  "icon_url": "/experts/avatars/scene-data.svg",
   "icon_name": "chart-bar",
   "color": "#0ea5e9",
   "prompt_files": [

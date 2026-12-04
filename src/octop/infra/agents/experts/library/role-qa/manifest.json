@@ -13,6 +13,7 @@
     "en": "I can help with unit, API, and E2E automation code and execution verification, test plans and cases, regression, bug reproduction, edge cases, and quality reports. Share your objective and materials."
   },
   "scene": "tech",
+  "icon_url": "/experts/avatars/ai-safety-guardian.svg",
   "icon_name": "check-circle",
   "color": "#14b8a6",
   "prompt_files": [

@@ -13,6 +13,7 @@
     "en": "I can help with requirements, PRD acceptance, marketing and competitor SWOT, positioning, pricing, user feedback, interviews, and metrics. Share your objective and materials."
   },
   "scene": "design",
+  "icon_url": "/experts/avatars/business-operations.svg",
   "icon_name": "clipboard-list",
   "color": "#8b5cf6",
   "prompt_files": [
