@@ -9,11 +9,13 @@ import styles from "../index.module.less";
 export default function RoleExpertMarket({
   lang,
   query,
+  scene = "",
   installedExpertIds,
   onCreate,
 }: {
   lang: "zh" | "en";
   query: string;
+  scene?: string;
   installedExpertIds: Set<string>;
   onCreate: (expert: ExpertSummary) => void;
 }) {
@@ -56,12 +58,16 @@ export default function RoleExpertMarket({
       />
     );
   const needle = query.trim().toLowerCase();
-  const visible = items.filter((item) =>
-    [
-      item.id,
-      ...Object.values(item.label),
-      ...Object.values(item.description),
-    ].some((value) => value?.toLowerCase().includes(needle)),
+  const visible = items.filter(
+    (item) =>
+      (!scene ||
+        Boolean(needle) ||
+        item.scene?.toLowerCase() === scene.toLowerCase()) &&
+      [
+        item.id,
+        ...Object.values(item.label),
+        ...Object.values(item.description),
+      ].some((value) => value?.toLowerCase().includes(needle)),
   );
   return (
     <>

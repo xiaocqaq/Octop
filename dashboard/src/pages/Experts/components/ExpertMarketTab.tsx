@@ -335,7 +335,7 @@ export default function ExpertMarketTab({
             onClick={() => {
               onPublishedChanged();
               if (source === SOURCE_REMOTE) reloadMarket();
-              if (source === SOURCE_ROLES)
+              if (source !== SOURCE_PUBLISHED)
                 setRoleRevision((value) => value + 1);
             }}
             type="button"
@@ -357,6 +357,19 @@ export default function ExpertMarketTab({
           nextLabel={t("experts.marketSceneNext")}
         />
       ) : null}
+
+      {source === SOURCE_REMOTE && (
+        <RoleExpertMarket
+          key={roleRevision}
+          lang={lang}
+          query={keyword}
+          scene={
+            activeScene === MARKET_SCENE_FEATURED ? SCENE_ALL : activeScene
+          }
+          installedExpertIds={installedExpertIds}
+          onCreate={onRequestBuiltin}
+        />
+      )}
 
       {source === SOURCE_ROLES ? (
         <RoleExpertMarket
