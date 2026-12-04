@@ -35,7 +35,7 @@ async def test_bootstrap_creates_default_main_agent(patched_app_client: Any) -> 
     agents = r.json()
     assert len(agents) == 1
     assert agents[0]["agent_id"] == "main"
-    assert agents[0]["name"] == "办公"
+    assert agents[0]["name"] == "办公与流程专家"
     assert agents[0]["state"] in {"created", "idle", "stopped", "failed", "running", "unknown"}
 
 
@@ -136,5 +136,5 @@ async def test_main_agent_uses_office_template(patched_app_client: Any) -> None:
     assert r.status_code == 200
     agent = r.json()[0]
     assert agent["agent_id"] == "main"
-    assert agent["name"] == "办公"
+    assert agent["name"] == "办公与流程专家"
     assert agent.get("template_name") == "role-office"

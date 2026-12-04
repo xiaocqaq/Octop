@@ -415,7 +415,7 @@ async def test_create_user_bootstraps_selected_expert(env, template_id):
     assert len(owned) == 1
     assert owned[0]["template_name"] == (template_id or "role-office")
     if template_id != "general-assistant":
-        assert owned[0]["name"] == "办公"
+        assert owned[0]["name"] == "办公与流程专家"
 
 
 async def test_create_user_keeps_user_when_expert_template_missing(env):

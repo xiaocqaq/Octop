@@ -69,7 +69,7 @@ async def test_invite_create_list_redeem_multiple(env) -> None:
     bob_agents = agents.json()
     assert len(bob_agents) == 1
     assert bob_agents[0]["template_name"] == "role-office"
-    assert bob_agents[0]["name"] == "办公"
+    assert bob_agents[0]["name"] == "办公与流程专家"
     assert bob_agents[0]["agent_id"] != "main"
     assert srv.app_runtime is not None
     bob_row = srv.app_runtime.agent_registry.get_row(bob_agents[0]["agent_id"])
