@@ -234,7 +234,7 @@ async def redeem_invite(
 ) -> dict[str, Any]:
     """Create a user from an enabled invite and return a login token.
 
-    Also bootstraps the same default ``general-assistant`` expert as the setup
+    Also bootstraps the same default ``role-office`` expert as the setup
     wizard (auto-allocated agent id; setup pins ``main`` for the first admin).
     """
     check_invite_rate_limit(_client_id(request))

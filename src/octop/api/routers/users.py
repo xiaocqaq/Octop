@@ -72,7 +72,7 @@ class UserCreateBody(BaseModel):
     expert_template_id: str | None = Field(
         default=None,
         max_length=128,
-        description="Expert catalog id. Defaults to general-assistant when omitted.",
+        description="Expert catalog id. Defaults to role-office when omitted.",
     )
 
 

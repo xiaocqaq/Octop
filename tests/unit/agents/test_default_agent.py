@@ -39,6 +39,7 @@ def _write_expert(root: Path, expert_id: str) -> None:
 
 @pytest.fixture
 def catalog(tmp_path: Path) -> ExpertCatalog:
+    _write_expert(tmp_path, "role-office")
     _write_expert(tmp_path, "general-assistant")
     _write_expert(tmp_path, "ops-engineer")
     cat = ExpertCatalog(tmp_path)
@@ -72,7 +73,7 @@ async def test_bootstrap_skips_when_main_exists(catalog: ExpertCatalog) -> None:
     registry.create.assert_not_called()
 
 
-async def test_bootstrap_creates_general_assistant(catalog: ExpertCatalog) -> None:
+async def test_bootstrap_creates_office_expert(catalog: ExpertCatalog) -> None:
     registry = MagicMock()
     registry.get_row.return_value = None
     registry.list_agents.return_value = []
@@ -84,6 +85,7 @@ async def test_bootstrap_creates_general_assistant(catalog: ExpertCatalog) -> No
     spec = registry.create.await_args.args[0]
     assert spec.user_id == 3
     assert spec.agent_id is None
+    assert DEFAULT_EXPERT_ID == "role-office"
     assert spec.template_name == DEFAULT_EXPERT_ID
     assert spec.config["backend"] == default_home_local_backend()
     assert spec.config["backend"]["root_dir"] == host_fs_tree_root()
@@ -102,7 +104,9 @@ async def test_bootstrap_market_default_keeps_portal_origin(
     registry.list_agents.return_value = []
     registry.create = AsyncMock(return_value=object())
 
-    await bootstrap_default_agent(registry, market_catalog, user_id=3)
+    await bootstrap_default_agent(
+        registry, market_catalog, user_id=3, expert_id="general-assistant"
+    )
 
     spec = registry.create.await_args.args[0]
     assert spec.template_name == "general-assistant"

@@ -37,6 +37,18 @@ __all__ = [
 def _disable_remote_market(monkeypatch: pytest.MonkeyPatch) -> None:
     """Keep expert/plugin bootstrap off the public market during integration tests."""
     monkeypatch.setenv("OCTOP_PORTAL_ORIGIN", "")
+    from octop.infra.agents.experts import merged
+
+    original = merged.merged_expert_files
+
+    def offline_sources(expert_id: str) -> list[tuple[str, bytes]]:
+        if expert_id in {"role-office", "general-assistant"}:
+            return [
+                ("skills/docx/SKILL.md", b"---\nname: docx\ndescription: Test office skill\n---\n")
+            ]
+        return original(expert_id)
+
+    monkeypatch.setattr(merged, "merged_expert_files", offline_sources)
 
 
 @pytest.fixture

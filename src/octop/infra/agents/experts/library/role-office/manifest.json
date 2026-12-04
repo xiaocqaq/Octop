@@ -1,8 +1,8 @@
 {
   "id": "role-office",
   "label": {
-    "zh": "办公与流程专家",
-    "en": "Office and Workflow Expert"
+    "zh": "办公",
+    "en": "Office"
   },
   "description": {
     "zh": "Word、Excel、PPT、PDF，会议与任务管理、SOP 流程改进、风险与供应商管理",

@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import pytest
+
 from tests.support.auth import TEST_PASSWORD, bearer, login
 
 
@@ -391,7 +393,8 @@ async def test_create_role_accepts_caller_role_id(env):
     assert builtin.json()["error"]["code"] == "USER_ROLE_ID_TAKEN"
 
 
-async def test_create_user_bootstraps_selected_expert(env):
+@pytest.mark.parametrize("template_id", [None, "role-office", "general-assistant"])
+async def test_create_user_bootstraps_selected_expert(env, template_id):
     c, _srv, auth = env
     created = await c.post(
         "/api/users",
@@ -401,7 +404,7 @@ async def test_create_user_bootstraps_selected_expert(env):
             "password": TEST_PASSWORD,
             "role": "user",
             "create_default_expert": True,
-            "expert_template_id": "general-assistant",
+            **({"expert_template_id": template_id} if template_id else {}),
         },
     )
     assert created.status_code == 201, created.text
@@ -410,7 +413,9 @@ async def test_create_user_bootstraps_selected_expert(env):
     assert agents.status_code == 200, agents.text
     owned = [row for row in agents.json() if row["user_id"] == user_id]
     assert len(owned) == 1
-    assert owned[0]["template_name"] == "general-assistant"
+    assert owned[0]["template_name"] == (template_id or "role-office")
+    if template_id != "general-assistant":
+        assert owned[0]["name"] == "办公"
 
 
 async def test_create_user_keeps_user_when_expert_template_missing(env):

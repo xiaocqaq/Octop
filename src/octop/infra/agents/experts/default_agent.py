@@ -1,7 +1,7 @@
 """Bootstrap a first expert for a user.
 
 Used by the setup wizard (pinned ``agent_id=main``), invite redeem, and
-admin user creation. The template defaults to ``general-assistant`` and is
+admin user creation. The template defaults to ``role-office`` and is
 loaded from the expert market when it is not already in the local catalog.
 A market miss does not fail the caller.
 """
@@ -23,7 +23,7 @@ from octop.infra.utils.locale import normalize_locale
 
 logger = logging.getLogger(__name__)
 
-DEFAULT_EXPERT_ID = "general-assistant"
+DEFAULT_EXPERT_ID = "role-office"
 SETUP_DEFAULT_AGENT_ID = "main"
 
 
@@ -60,7 +60,7 @@ async def bootstrap_default_agent(
 ) -> Any | None:
     """Create one expert for *user_id* when they have no agents yet.
 
-    *expert_id* selects the catalog template (default ``general-assistant``).
+    *expert_id* selects the catalog template (default ``role-office``).
     Returns the created agent row, or ``None`` when skipped (user already has
     agents, or ``main`` already exists when *agent_id* is ``main``).
     """

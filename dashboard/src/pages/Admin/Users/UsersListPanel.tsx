@@ -170,7 +170,7 @@ export interface PolicyFormValues {
   default_backend_type?: string;
 }
 
-const DEFAULT_EXPERT_TEMPLATE_ID = "general-assistant";
+const DEFAULT_EXPERT_TEMPLATE_ID = "role-office";
 
 interface ExpertTemplateOption {
   id: string;
@@ -2167,18 +2167,36 @@ export default function UsersListPanel() {
     if (!createOpen) return;
     let cancelled = false;
     const lang = i18n.language.startsWith("zh") ? "zh" : "en";
-    void request<{
-      items: Array<{
-        slug: string;
-        label: { zh: string; en: string };
-        description?: { zh?: string; en?: string };
-        icon_url?: string | null;
-        icon_name?: string | null;
-      }>;
-    }>("/experts/hub")
-      .then((body) => {
+    void Promise.allSettled([
+      request<
+        Array<{
+          id: string;
+          label: { zh?: string; en?: string };
+          description?: { zh?: string; en?: string };
+          icon_url?: string | null;
+          icon_name?: string | null;
+        }>
+      >("/experts"),
+      request<{
+        items: Array<{
+          slug: string;
+          label: { zh: string; en: string };
+          description?: { zh?: string; en?: string };
+          icon_url?: string | null;
+          icon_name?: string | null;
+        }>;
+      }>("/experts/hub"),
+    ])
+      .then(([local, remote]) => {
         if (cancelled) return;
-        const rows = Array.isArray(body.items) ? body.items : [];
+        const rows = [
+          ...(local.status === "fulfilled" ? local.value : [])
+            .filter((row) => row.id.startsWith("role-"))
+            .map((row) => ({ ...row, slug: row.id })),
+          ...(remote.status === "fulfilled" && Array.isArray(remote.value.items)
+            ? remote.value.items
+            : []),
+        ];
         setExpertTemplates(
           rows.map((row) => ({
             id: row.slug,
