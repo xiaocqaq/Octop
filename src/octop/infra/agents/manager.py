@@ -2098,6 +2098,7 @@ class AgentManager:
             self._apply_pending_bootstrap_graph_refresh(agent_id)
             req = self._prepare_stream_request(agent_id, request)
             await attach_managed_turn(self, agent_id, req)
+            await self._validate_team_dispatch(agent_id, req)
             with (
                 hitl_thread_scope(thread_id_from_request(req)),
                 turn_model_scope(self._stream_model_label(agent_id, req, thread_id)),
@@ -2110,6 +2111,19 @@ class AgentManager:
                 finally:
                     await close_event_stream(chunk_stream)
             self._apply_pending_bootstrap_graph_refresh(agent_id)
+
+    async def _validate_team_dispatch(self, agent_id: str, request: dict[str, Any]) -> None:
+        """Check an inbox job after runtime waits, before registering its graph stream."""
+        cfg = request.get("configurable") or {}
+        if not isinstance(cfg, dict) or "_octop_inbox_job" not in cfg:
+            return
+        binding = cfg["_octop_inbox_job"]
+        teams = getattr(self._team_processor, "teams", None)
+        validate = getattr(teams, "_validate_inbox_stream", None)
+        if not callable(validate):
+            raise self._unavailable_error(agent_id)
+        room = str(binding.get("source_thread_id") or "") if isinstance(binding, dict) else ""
+        await validate(request, room_thread_id=room, speaker_id=agent_id)
 
     def _turn_model_access_from_request(self, request: dict[str, Any]) -> Any:
         raw = request.get("user")
@@ -2170,6 +2184,8 @@ class AgentManager:
         agent_id: str,
         thread_id: str,
         decisions: list[dict[str, Any]],
+        *,
+        team_request: dict[str, Any] | None = None,
     ) -> AsyncIterator[Any]:
         """Resume a paused HITL interrupt for *thread_id*."""
         if self._harness_manager is None:
@@ -2179,6 +2195,10 @@ class AgentManager:
             self._track_invocation(agent_id),
         ):
             self._apply_pending_bootstrap_graph_refresh(agent_id)
+            if team_request is not None:
+                await self._validate_team_dispatch(
+                    agent_id, {**team_request, "thread_id": thread_id}
+                )
             with (
                 hitl_thread_scope(thread_id),
                 turn_model_scope(self._stream_model_label(agent_id, {}, thread_id)),
@@ -4937,6 +4957,7 @@ class AgentManager:
 
     def _apply_team_host_config(self, cfg: HarnessAgentConfig, row: Any) -> HarnessAgentConfig:
         from octop.infra.agents.teams import host_system_prompt, host_tools_disabled, is_team_agent
+        from octop.infra.agents.teams.control_tools import build_team_control_tools
         from octop.infra.agents.teams.tools import build_team_history_tools
 
         if not is_team_agent(row):
@@ -4958,6 +4979,8 @@ class AgentManager:
             updates["skills_dir"] = None
         if "tools" in _HARNESS_AGENT_CONFIG_FIELDS:
             updates["tools"] = build_team_history_tools(
+                self._repos, self._teams, host_agent_id=row.agent_id, registry=self
+            ) + build_team_control_tools(
                 self._repos, self._teams, host_agent_id=row.agent_id, registry=self
             )
         if "subagents_auto_load" in _HARNESS_AGENT_CONFIG_FIELDS:

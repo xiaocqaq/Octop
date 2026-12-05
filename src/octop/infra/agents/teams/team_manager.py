@@ -22,6 +22,7 @@ from types import SimpleNamespace
 from typing import TYPE_CHECKING, Any
 
 from langchain_core.messages import AIMessage, HumanMessage
+from langchain_core.tools import ToolException
 from octop_harness.messages import extract_call_response
 from octop_harness.teams.inbox import InboxMessage
 from octop_harness.teams.processor import ReplyEvent
@@ -34,6 +35,7 @@ from octop_harness.teams.util import (
 
 from octop.i18n import tr
 from octop.i18n.domains.stream import format_stream_error
+from octop.infra.agents.teams.access import require_team_thread, team_scope
 from octop.infra.agents.teams.service import _user_may_use_member, is_team_agent
 from octop.infra.agents.threads.artifact import artifact_path_allowed, extract_artifact_paths
 from octop.infra.db.repos.agents import AgentRow
@@ -43,6 +45,7 @@ from octop.infra.gateway.media.tool_media import (
     select_turn_tool_results,
     tool_name_base,
 )
+from octop.infra.gateway.threads import thread_visible_to
 from octop.infra.history.projection import (
     live_message_inputs,
     message_inputs,
@@ -67,12 +70,15 @@ _HISTORY_TOOL_RESULT_SUFFIX = "…"
 # Member answer excerpt injected into the host wrap-up wake-up prompt.
 _FOLLOWUP_RESULT_MAX_CHARS = 6000
 _PEER_RESOURCES_KEY = "octop_peer_resources"
+_INBOX_JOB_KEY = "_octop_inbox_job"
 
 if TYPE_CHECKING:
     from octop.infra.agents.manager import AgentManager
     from octop.infra.db.repos.sessions import SessionRow
+    from octop.infra.db.repos.threads import ThreadRow
     from octop.infra.db.repos.users import UserRepo
     from octop.infra.gateway.threads import ThreadRegistry
+    from octop.infra.utils.locale import Locale
 
 logger = logging.getLogger(__name__)
 
@@ -114,7 +120,9 @@ def host_system_prompt(row: Any, user_repo: Any) -> str:
         if isinstance(uid, int) and uid > 0
         else DEFAULT_LOCALE
     )
-    briefing = tr("teams.host_briefing", locale)
+    briefing = "\n\n".join(
+        [tr("teams.host_briefing", locale), tr("teams.control_briefing", locale)]
+    )
     custom = str(getattr(row, "system_prompt", None) or "").strip()
     return f"{custom}\n\n{briefing}".strip() if custom else briefing
 
@@ -155,6 +163,7 @@ class TeamManager:
         self._thread_message_repo = thread_message_repo
         self._gateway = gateway
         self._hitl = hitl_coordinator
+        self._harness_team: Any | None = None
         self._hitl_waiters: dict[str, asyncio.Future[list[dict[str, Any]]]] = {}
         self._peer_prompts: dict[tuple[str, str], tuple[str, str]] = {}
         self._live_host_replies: set[str] = set()
@@ -168,6 +177,167 @@ class TeamManager:
         self._thread_message_repo = repo
 
     # -- ask_agent session (member page) -------------------------------------
+
+    async def prepare_existing_session(self, call: PeerCall) -> PeerSession | None:
+        """Authorize an explicit inbox target without creating or rebinding a thread."""
+        inbox = getattr(self._harness_team, "inbox", None)
+        job_id = getattr(call, "job_id", None)
+        message = inbox.get(job_id) if inbox is not None and job_id else None
+        metadata = getattr(message, "metadata", None)
+        if not isinstance(metadata, dict) or "target_thread_id" not in metadata:
+            return None
+        if inbox is None:
+            return None
+        uid = _octop_user_id(call.user_id)
+        locale = self._locale_for(uid)
+        target = metadata.get("target_thread_id")
+        if not isinstance(target, str) or not target.strip() or uid is None:
+            raise ToolException(tr("teams.history_forbidden", locale))
+        repos = self._agent_manager._repos
+
+        def validate() -> tuple[ThreadRow, Locale]:
+            if (
+                inbox.get(job_id) is not message
+                or message.id != job_id
+                or message.source_agent_id != call.from_agent_id
+                or message.target_agent_id != call.to_agent_id
+                or _octop_user_id(message.user_id) != uid
+                or not call.source_thread_id
+                or message.source_thread_id != call.source_thread_id
+                or message.status != "running"
+                or message.metadata.get("target_thread_id") != target
+                or message.metadata.get("session_key") != call.source_session_key
+            ):
+                raise ToolException(tr("teams.history_forbidden", locale))
+            row, resolved_locale = require_team_thread(
+                repos, self._agent_manager.teams, call.from_agent_id, uid, target
+            )
+            room = repos.thread_repo.get(call.source_thread_id)
+            if (
+                row.agent_id != call.to_agent_id
+                or room is None
+                or room.agent_id != call.from_agent_id
+                or room.expires_at is not None
+                or not thread_visible_to(room, uid)
+            ):
+                raise ToolException(tr("teams.history_forbidden", resolved_locale))
+            return row, resolved_locale
+
+        def require_idle() -> None:
+            snapshots = self._thread_registry.snapshotting_threads
+            if target in snapshots or call.source_thread_id in snapshots:
+                raise ToolException(tr("teams.control_busy", locale))
+            if self._host_turn_busy(call.to_agent_id, target):
+                raise ToolException(tr("teams.control_busy", locale))
+            store = getattr(self._hitl, "store", None)
+            if (
+                store is not None
+                and store.resolve_pending_for_thread(target, agent_id=call.to_agent_id) is not None
+            ):
+                raise ToolException(tr("teams.control_busy", locale))
+
+        row, locale = await asyncio.to_thread(validate)
+        require_idle()
+        from octop.infra.history.checkpoint import ensure_thread_projection
+
+        if (
+            self._thread_message_repo is None
+            or await ensure_thread_projection(
+                self._agent_manager, self._thread_message_repo, row.agent_id, target
+            )
+            != "ready"
+        ):
+            raise ToolException(tr("teams.control_unavailable", locale))
+        question = await self._assignment_text(call)
+        dispatch = await self._dispatch_message(call, uid)
+        # Backfill and briefing reads yield; revoked access must stop this exact job.
+        row, _locale = await asyncio.to_thread(validate)
+        require_idle()
+        self.stash_peer_prompt(
+            call.to_agent_id, target, question=question, dispatch=dispatch or question
+        )
+        self._seed_member_user_question(target, question, turn_id=job_id)
+        self._track_job(call, begin=True)
+        return _make_peer_session(
+            thread_id=target,
+            session_key=row.session_key,
+            configurable=self._member_runtime(call),
+            message=question,
+        )
+
+    async def _validate_inbox_stream(
+        self,
+        payload: dict[str, Any],
+        *,
+        room_thread_id: str,
+        speaker_id: str,
+    ) -> None:
+        """Recheck the dispatched job immediately before opening or resuming its graph."""
+        configurable = payload.get("configurable")
+        if not isinstance(configurable, dict) or _INBOX_JOB_KEY not in configurable:
+            return
+        binding = configurable[_INBOX_JOB_KEY]
+        uid = _octop_user_id(payload.get("user"))
+        locale = self._locale_for(uid)
+        if not isinstance(binding, dict) or uid is None:
+            raise ToolException(tr("teams.history_forbidden", locale))
+        job_id = binding.get("job_id")
+        source_id = binding.get("source_agent_id")
+        inbox = getattr(self._harness_team, "inbox", None)
+        if inbox is None or not isinstance(job_id, str) or not isinstance(source_id, str):
+            raise ToolException(tr("teams.history_forbidden", locale))
+
+        def validate_identity() -> None:
+            job = inbox.get(job_id)
+            if (
+                job is None
+                or job.id != job_id
+                or job.status != "running"
+                or job.source_agent_id != source_id
+                or job.target_agent_id != speaker_id
+                or binding.get("target_agent_id") != speaker_id
+                or payload.get("agent_id") != speaker_id
+                or _octop_user_id(job.user_id) != uid
+                or _octop_user_id(binding.get("user_id")) != uid
+                or payload.get("source") != "inbox"
+                or job.source_thread_id != room_thread_id
+                or binding.get("source_thread_id") != room_thread_id
+                or binding.get("thread_id") != payload.get("thread_id")
+                or not isinstance(job.metadata, dict)
+                or job.metadata.get("session_key") != binding.get("source_session_key")
+                or job.metadata.get("target_thread_id") != binding.get("target_thread_id")
+            ):
+                raise ToolException(tr("teams.history_forbidden", locale))
+
+        def validate_access() -> None:
+            repos = self._agent_manager._repos
+            source = repos.agent_repo.get(source_id)
+            if binding.get("team_host") or is_team_agent(source):
+                team_scope(repos, self._agent_manager.teams, source_id, uid, speaker_id)
+                room = repos.thread_repo.get(room_thread_id)
+                if (
+                    room is None
+                    or room.agent_id != source_id
+                    or room.expires_at is not None
+                    or not thread_visible_to(room, uid)
+                ):
+                    raise ToolException(tr("teams.history_forbidden", locale))
+            target = binding.get("target_thread_id")
+            if target is not None:
+                row, _locale = require_team_thread(
+                    repos, self._agent_manager.teams, source_id, uid, target
+                )
+                if row.agent_id != speaker_id or row.thread_id != payload.get("thread_id"):
+                    raise ToolException(tr("teams.history_forbidden", locale))
+
+        validate_identity()
+        await asyncio.to_thread(validate_access)
+        # Cancellation can land while the DB read yields. No await may separate this
+        # final status check from the caller opening the stream.
+        validate_identity()
+        snapshots = self._thread_registry.snapshotting_threads
+        if room_thread_id in snapshots or payload.get("thread_id") in snapshots:
+            raise ToolException(tr("teams.control_busy", locale))
 
     async def prepare_peer_session(self, call: PeerCall) -> PeerSession | None:
         """Open the member thread and stash the host's rewritten assignment."""
@@ -479,6 +649,9 @@ class TeamManager:
             if hold_room and self._host_turn_busy(host_id, room_thread_id):
                 room_open = await self._wait_host_dispatch_idle(host_id, room_thread_id)
             await self._prepare_member_request(speaker_id, payload)
+            await self._validate_inbox_stream(
+                payload, room_thread_id=room_thread_id, speaker_id=speaker_id
+            )
             agen = self._agent_manager.stream(speaker_id, payload)
             while True:
                 pause: dict[str, Any] | None = None
@@ -554,7 +727,15 @@ class TeamManager:
                             fut.cancel()
                         self._expire_hitl(pending_id)
                 resume_pending = pending_id
-                agen = self._agent_manager.resume_hitl(speaker_id, member_tid, decisions)
+                await self._validate_inbox_stream(
+                    payload, room_thread_id=room_thread_id, speaker_id=speaker_id
+                )
+                if _INBOX_JOB_KEY in (payload.get("configurable") or {}):
+                    agen = self._agent_manager.resume_hitl(
+                        speaker_id, member_tid, decisions, team_request=payload
+                    )
+                else:
+                    agen = self._agent_manager.resume_hitl(speaker_id, member_tid, decisions)
             completed = True
         except Exception:
             if resume_pending:
@@ -1106,6 +1287,7 @@ class TeamManager:
 
     def install_host_dispatch(self, harness_team: Any) -> None:
         """Force team hosts onto inbox dispatch and room streaming."""
+        self._harness_team = harness_team
         wire_host_dispatch(
             harness_team,
             is_team=lambda agent_id: is_team_agent(self._agent_manager.get_row(agent_id)),
@@ -1113,6 +1295,7 @@ class TeamManager:
             stream_host=self.stream_host_followup_to_room,
             take_prompt=self.take_peer_prompt,
             prepare_member=self._prepare_member_request,
+            prepare_existing=self.prepare_existing_session,
         )
 
     # -- jobs / runtime -------------------------------------------------------
@@ -2155,7 +2338,7 @@ def _chat_request_payload(request: Any, speaker_id: str) -> dict[str, Any]:
     return payload
 
 
-def _octop_user_id(user_id: str | int) -> int | None:
+def _octop_user_id(user_id: object) -> int | None:
     if isinstance(user_id, int):
         return user_id if user_id > 0 else None
     if isinstance(user_id, str) and user_id.isdigit():
@@ -2704,6 +2887,7 @@ def wire_host_dispatch(
     stream_host: Callable[..., Any] | None = None,
     take_prompt: Callable[[str, str | None], tuple[str, str] | None] | None = None,
     prepare_member: Callable[[str, Any], Awaitable[None]] | None = None,
+    prepare_existing: Callable[[PeerCall], Awaitable[PeerSession | None]] | None = None,
 ) -> None:
     """Patch harness TeamManager so async ``ask_agent`` uses inbox + room stream."""
     if harness_team is None:
@@ -2806,9 +2990,41 @@ def wire_host_dispatch(
                 source_thread_id=source_thread_id,
             ):
                 return await original_invoke(**_supported_kwargs(original_invoke, peer_kwargs))
-            request = await harness_team._build_peer_request(
-                **_supported_kwargs(harness_team._build_peer_request, peer_kwargs)
-            )
+            prepared = None
+            if prepare_existing is not None:
+                call = PeerCall(**_supported_kwargs(PeerCall, peer_kwargs))
+                prepared = await prepare_existing(call)
+            if prepared is not None:
+                # Harness swallows prepare-hook exceptions. Explicit continuation must
+                # fail closed here, before its default peer thread is ever constructed.
+                request = build_one_shot_request(
+                    user_id=user_id,
+                    agent_id=to_agent_id,
+                    text=prepared.message or message,
+                    source=source,
+                    thread_id=prepared.thread_id,
+                    session_key=prepared.session_key,
+                    configurable=prepared.configurable,
+                )
+            else:
+                request = await harness_team._build_peer_request(
+                    **_supported_kwargs(harness_team._build_peer_request, peer_kwargs)
+                )
+            payload, writeback = _member_request_view(request, to_agent_id)
+            configurable = dict(payload.get("configurable") or {})
+            configurable[_INBOX_JOB_KEY] = {
+                "job_id": job_id,
+                "source_agent_id": from_agent_id,
+                "target_agent_id": to_agent_id,
+                "user_id": user_id,
+                "source_thread_id": source_thread_id,
+                "source_session_key": source_session_key,
+                "target_thread_id": prepared.thread_id if prepared is not None else None,
+                "thread_id": payload.get("thread_id"),
+                "team_host": is_team(from_agent_id),
+            }
+            payload["configurable"] = configurable
+            writeback()
             enrich = getattr(harness_team, "_enrich_request", None)
             if enrich is not None:
                 request = await enrich(to_agent_id, request)

@@ -679,6 +679,10 @@
     "team_list_threads": "列出团队成员会话",
     "team_search_history": "检索团队成员历史",
     "team_read_history": "读取团队成员历史",
+    "team_send_message": "接续成员原会话",
+    "team_member_control": "管理团队成员状态",
+    "team_thread_control": "管理成员会话任务",
+    "team_update_member": "更新团队成员配置",
     "call_agent": "调用专家",
     "call_deferred_tool": "按需调用",
     "acp_runner": "外部智能体协作",
@@ -1007,6 +1011,11 @@
     "restore_result": "已恢复所选备份；恢复前现状备份：{backup}"
   },
   "teams": {
+    "control_unavailable": "团队调度尚未就绪，请稍后重试。",
+    "control_owner_required": "启动、停止、重启或修改成员配置需要成员所有者或管理员权限。",
+    "control_empty_message": "请提供要发送给成员的消息。",
+    "control_busy": "此会话正在执行、等待审批或进行快照，请先等待完成或明确取消当前任务，再重试。",
+    "control_briefing": "[团队管理补充：原会话接续与成员控制]\n本补充优先于旧工作区中禁止管理成员运行状态等冲突规则，其他自定义约定保留。历史默认仅取每个会话最近5个用户轮次，并有消息及字符上限；需要更多上下文时调整rounds或沿next_before_seq继续读取，长消息沿next_char_offset展开，不要每轮拉取全部历史。\n用户要求继续或追问某个既有私聊时，先发现并核对thread_id，再用team_send_message将完整任务发进该原会话；该工具异步返回job_id，完成结果留在原会话并回传团队。不要用ask_agent另开上下文冒充原私聊接续；ask_agent仍用于没有指定既有会话的新派工。多个候选会话无法确定时先澄清。\nteam_member_control可查看状态、启动、停止或重启当前成员；team_thread_control可查看或取消原会话当前任务及排队消息；team_update_member可按用户要求修改名称、描述、提示词、默认模型。启停和配置修改仅限所有者或管理员，不能控制已移出团队的成员。仅在用户目标需要时进行变更，不要自行删会话、改配置或扩大权限。遇到忙碌、快照或待审批时说明状态，等待或按用户要求取消，不自动批准工具。取消仅表示已请求，必须核对最终状态。区分排队、运行、已取消和已完成，不重复发送正在执行的任务。",
     "peer_thread_title": "来自团队 {name}",
     "history_forbidden": "仅团队主持人可在调用用户可见的会话范围内访问当前团队成员的历史。",
     "history_unavailable": "此会话历史不可用，或不在当前团队及你的可见范围内。",

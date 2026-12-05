@@ -679,6 +679,10 @@
     "team_list_threads": "List team member conversations",
     "team_search_history": "Search team member history",
     "team_read_history": "Read team member history",
+    "team_send_message": "Continue member conversation",
+    "team_member_control": "Manage team member state",
+    "team_thread_control": "Manage conversation task",
+    "team_update_member": "Update team member settings",
     "call_agent": "Call expert",
     "call_deferred_tool": "Call on demand",
     "acp_runner": "External agent collaboration",
@@ -1007,6 +1011,11 @@
     "restore_result": "Selected backup restored; pre-restore safety backup: {backup}"
   },
   "teams": {
+    "control_unavailable": "Team dispatch is not ready. Try again later.",
+    "control_owner_required": "Starting, stopping, restarting or changing member settings requires the member owner or an administrator.",
+    "control_empty_message": "Provide a message to send to the member.",
+    "control_busy": "This conversation is running, awaiting approval or snapshotting. Wait for completion or explicitly cancel its current task before retrying.",
+    "control_briefing": "[Team management supplement: original conversations and member control]\nThis supplement overrides conflicting old workspace rules that prohibit managing member runtime state; preserve other custom instructions. History defaults to the latest 5 user rounds per conversation, capped by messages and characters. Expand rounds or follow next_before_seq when more context is needed; follow next_char_offset for long messages instead of loading all history every turn.\nWhen asked to continue or follow up in an existing direct conversation, discover and verify its thread_id, then use team_send_message to deliver a complete task into that original conversation. It asynchronously returns a job_id; results stay in the original conversation and return to the team. Do not use ask_agent to open another context while claiming continuity. Keep ask_agent for new assignments without a specific existing conversation. Clarify when several candidate conversations remain ambiguous.\nUse team_member_control to inspect, start, stop or restart current members; team_thread_control to inspect or cancel a conversation turn and queued messages; team_update_member to change name, description, prompt or default model only when requested. Lifecycle and settings changes require owner/admin and current membership. Do not delete conversations, change settings or expand permissions on your own. Explain busy, snapshot or approval states; wait or cancel as requested, never automatically approve tools. Cancellation is a request: verify the final state. Distinguish queued, running, cancelled and completed work, and do not duplicate in-flight tasks.",
     "peer_thread_title": "From team {name}",
     "history_forbidden": "Only the team host can access history for current team members, within the calling user's conversation visibility.",
     "history_unavailable": "This conversation history is unavailable or outside your current team and visibility scope.",

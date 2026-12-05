@@ -262,6 +262,10 @@ def test_apply_team_host_config_forces_async_ask_agent(manager: AgentManager) ->
         "team_list_threads",
         "team_search_history",
         "team_read_history",
+        "team_send_message",
+        "team_member_control",
+        "team_thread_control",
+        "team_update_member",
     }
     assert not {tool.name for tool in out.tools or []} & disabled
     assert out.bootstrap_enabled is False
@@ -3227,6 +3231,69 @@ async def test_stream_and_resume_hitl_serialize_per_thread(
     await turn
     await resume
     assert peak == 1
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("boundary", ["stream_lock", "stream_prepare", "resume_lock"])
+async def test_team_dispatch_rechecks_cancellation_after_runtime_wait(
+    manager: AgentManager,
+    monkeypatch: pytest.MonkeyPatch,
+    boundary: str,
+) -> None:
+    from langchain_core.tools import ToolException
+
+    cancelled = False
+    entered = asyncio.Event()
+    release = asyncio.Event()
+    opened: list[str] = []
+
+    async def validate(*_args: Any, **_kwargs: Any) -> None:
+        if cancelled:
+            raise ToolException("cancelled team job")
+
+    async def prepare(*_args: Any, **_kwargs: Any) -> None:
+        if boundary == "stream_prepare":
+            entered.set()
+            await release.wait()
+
+    async def stream(*_args: Any, **_kwargs: Any) -> AsyncIterator[Any]:
+        opened.append("model")
+        yield {"type": "done"}
+
+    manager._harness_manager = SimpleNamespace(stream=stream, resume_hitl=stream)
+    validator = AsyncMock(side_effect=validate)
+    manager._team_processor = SimpleNamespace(
+        teams=SimpleNamespace(_validate_inbox_stream=validator)
+    )
+    monkeypatch.setattr("octop.infra.agents.manager.attach_managed_turn", prepare)
+    request = {
+        "agent_id": "member",
+        "thread_id": "original",
+        "user": "1",
+        "configurable": {"_octop_inbox_job": {"job_id": "job", "source_thread_id": "room"}},
+    }
+
+    async def consume() -> list[Any]:
+        if boundary == "resume_lock":
+            return await _collect_async(
+                manager.resume_hitl("member", "original", [], team_request=request)
+            )
+        return await _collect_async(manager.stream("member", request))
+
+    if boundary == "stream_prepare":
+        task = asyncio.create_task(consume())
+        await entered.wait()
+        cancelled = True
+        release.set()
+    else:
+        async with manager._thread_execution_lock("member", "original"):
+            task = asyncio.create_task(consume())
+            await asyncio.sleep(0)
+            cancelled = True
+    with pytest.raises(ToolException, match="cancelled team job"):
+        await task
+    assert opened == []
+    validator.assert_awaited_once()
 
 
 def test_memory_extract_settings_preserves_zero_retries() -> None:

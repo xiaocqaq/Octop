@@ -199,6 +199,47 @@ class ThreadMessageRepo:
         page.reverse()
         return page, has_more
 
+    def turn_page(
+        self,
+        thread_id: str,
+        *,
+        rounds: int = 5,
+        before_seq: int | None = None,
+        limit: int = 30,
+    ) -> tuple[list[ThreadMessageRow], bool]:
+        """Read recent human/user rounds, excluding system rows but retaining tools.
+
+        Return at most ``limit`` messages in ascending seq order. Continue with
+        ``before_seq=page[0].seq``: the cursor is exclusive, and a partial round
+        counts toward ``rounds`` so its earlier evidence is not skipped. Fewer
+        than ``rounds`` user starts (including none) also expose older non-system
+        messages. ``has_more`` means any older non-system message remains.
+        """
+        rounds = max(1, rounds)
+        limit = max(1, limit)
+        before_seq = self.head(thread_id) + 1 if before_seq is None else before_seq
+        with self._db.connect() as conn:
+            start = conn.execute(
+                "SELECT seq FROM thread_messages WHERE thread_id = ? AND seq < ? "
+                "AND LOWER(role) IN ('human', 'user') "
+                "ORDER BY seq DESC LIMIT 1 OFFSET ?",
+                (thread_id, before_seq, rounds - 1),
+            ).fetchone()
+            rows = conn.execute(
+                "SELECT seq, message_id, role, message_json, created_at "
+                "FROM thread_messages WHERE thread_id = ? AND seq < ? AND seq >= ? "
+                "AND LOWER(role) != 'system' ORDER BY seq DESC LIMIT ?",
+                (thread_id, before_seq, int(start["seq"]) if start else 0, limit),
+            ).fetchall()
+            if not rows:
+                return [], False
+            older = conn.execute(
+                "SELECT 1 FROM thread_messages WHERE thread_id = ? AND seq < ? "
+                "AND LOWER(role) != 'system' LIMIT 1",
+                (thread_id, int(rows[-1]["seq"])),
+            ).fetchone()
+        return [ThreadMessageRow.from_row(row) for row in reversed(rows)], older is not None
+
     def search_visible_for_agents(
         self,
         *,

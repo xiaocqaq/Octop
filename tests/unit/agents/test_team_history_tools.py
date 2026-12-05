@@ -6,8 +6,9 @@ import json
 from collections.abc import Iterator
 from dataclasses import dataclass
 from pathlib import Path
+from types import SimpleNamespace
 from typing import Any
-from unittest.mock import AsyncMock
+from unittest.mock import AsyncMock, MagicMock
 
 import pytest
 from langchain_core.tools import StructuredTool
@@ -74,8 +75,8 @@ class _HistoryEnv:
         )
         return payload
 
-    async def call(self, name: str, **args: Any) -> dict[str, Any]:
-        return json.loads(await self.tools[name].ainvoke(args))
+    async def call(self, tool_name: str, **args: Any) -> dict[str, Any]:
+        return json.loads(await self.tools[tool_name].ainvoke(args))
 
 
 @pytest.fixture
@@ -367,6 +368,7 @@ async def test_long_message_fragments_reassemble_exact_json_by_message_seq(
     )
     assert [row["seq"] for row in older["messages"]] == [1]
     assert older["has_more"] is False
+
     fragments = []
     offset = 0
     for _ in range(30):
@@ -447,3 +449,229 @@ async def test_read_pages_filter_system_rows_and_preserve_tool_evidence(
     assert page["messages"][0]["role"] == "tool"
     assert "evidence" in page["messages"][0]["message_json_fragment"]
     assert page["has_more"] is False
+
+
+@pytest.fixture
+def control_env(
+    history_env: _HistoryEnv, monkeypatch: pytest.MonkeyPatch
+) -> tuple[_HistoryEnv, Any]:
+    from octop.infra.agents.teams.control_tools import build_team_control_tools
+
+    monkeypatch.setattr(
+        "octop.infra.agents.teams.control_tools.get_config", lambda: history_env.config
+    )
+
+    runtime = SimpleNamespace(
+        _harness_manager=SimpleNamespace(
+            team=SimpleNamespace(
+                enabled=True,
+                submit_peer=MagicMock(
+                    return_value=SimpleNamespace(job_id="job-1", status="queued")
+                ),
+                inbox=SimpleNamespace(list=MagicMock(return_value=[]), cancel=MagicMock()),
+            )
+        ),
+        _team_processor=SimpleNamespace(teams=SimpleNamespace(_gateway=None)),
+        start=AsyncMock(),
+        stop=AsyncMock(),
+        reload=AsyncMock(),
+        update=AsyncMock(),
+        cancel_stream=MagicMock(),
+        is_agent_active=MagicMock(return_value=False),
+        get_row=history_env.repos.agent_repo.get,
+    )
+    tools = build_team_control_tools(
+        history_env.repos, history_env.roster, host_agent_id="host", registry=runtime
+    )
+    history_env.tools.update({tool.name: tool for tool in tools})
+    history_env.config["configurable"].update(thread_id="room", session_key="host:dashboard:1:dm")
+    history_env.seed("room", agent_id="host")
+    return history_env, runtime
+
+
+@pytest.mark.asyncio
+async def test_control_sends_to_existing_conversation_through_team_inbox(
+    control_env: tuple[_HistoryEnv, Any],
+) -> None:
+    env, runtime = control_env
+    env.seed("original-dm")
+    result = await env.call(
+        "team_send_message", thread_id="original-dm", message="Continue the fix"
+    )
+    assert result["thread_id"] == "original-dm"
+    assert result["job_id"] == "job-1"
+    args = runtime._harness_manager.team.submit_peer.call_args.kwargs
+    assert args["to_agent_id"] == "member"
+    assert args["source_thread_id"] == "room"
+    assert args["metadata"]["target_thread_id"] == "original-dm"
+    assert args["user_id"] == 1
+    assert (
+        len(
+            env.repos.thread_repo.list_visible_for_agents(
+                agent_ids=["member"], user_id=1, limit=100, offset=0
+            )[0]
+        )
+        == 1
+    )
+
+
+@pytest.mark.asyncio
+async def test_member_lifecycle_uses_owner_permissions(
+    control_env: tuple[_HistoryEnv, Any],
+) -> None:
+    env, runtime = control_env
+    status = await env.call("team_member_control", member_agent_id="member")
+    assert status["agent_id"] == "member"
+    await env.call("team_member_control", member_agent_id="member", action="start")
+    runtime.start.assert_awaited_once_with("member")
+    await env.call("team_member_control", member_agent_id="member", action="stop")
+    runtime.stop.assert_awaited_once_with("member")
+    for action in ("start", "stop", "restart"):
+        denied = await env.tools["team_member_control"].ainvoke(
+            {"member_agent_id": "shared", "action": action}
+        )
+        assert denied == tr("teams.control_owner_required", "zh")
+
+
+@pytest.mark.asyncio
+async def test_cancel_targets_original_thread_and_queued_jobs(
+    control_env: tuple[_HistoryEnv, Any],
+) -> None:
+    env, runtime = control_env
+    env.seed("original")
+    inbox = runtime._harness_manager.team.inbox
+    inbox.list.return_value = [
+        SimpleNamespace(
+            id="queued-job",
+            target_agent_id="member",
+            source_agent_id="host",
+            user_id=1,
+            source_thread_id="room",
+            status="queued",
+            metadata={"target_thread_id": "original"},
+        )
+    ]
+    result = await env.call("team_thread_control", thread_id="original", action="cancel")
+    assert result["cancelled_jobs"] == ["queued-job"]
+    runtime.cancel_stream.assert_called_once_with("member", "original")
+    inbox.cancel.assert_called_once_with("queued-job")
+
+
+@pytest.mark.asyncio
+async def test_update_member_uses_existing_validated_manager_update(
+    control_env: tuple[_HistoryEnv, Any],
+) -> None:
+    env, runtime = control_env
+    await env.call(
+        "team_update_member",
+        member_agent_id="member",
+        name="New name",
+        default_model="provider/model",
+    )
+    runtime.update.assert_awaited_once_with(
+        "member", name="New name", default_model="provider/model"
+    )
+    denied = await env.tools["team_update_member"].ainvoke(
+        {"member_agent_id": "shared", "name": "Forbidden"}
+    )
+    assert denied == tr("teams.control_owner_required", "zh")
+
+
+@pytest.mark.asyncio
+async def test_default_history_returns_five_user_rounds(history_env: _HistoryEnv) -> None:
+    env = history_env
+    env.seed("rounds")
+    env.repos.thread_message_repo.replace_all(
+        "rounds",
+        [
+            ThreadMessageInput(None, role, json.dumps({"content": str(index)}), index)
+            for index, role in enumerate(["human", "ai", "tool", "assistant"] * 7, 1)
+        ],
+    )
+    page = await env.call("team_read_history", thread_id="rounds")
+    assert [message["seq"] for message in page["messages"]] == list(range(9, 29))
+    assert page["rounds"] == 5
+    older = await env.call(
+        "team_read_history", thread_id="rounds", before_seq=page["next_before_seq"]
+    )
+    assert [message["seq"] for message in older["messages"]] == list(range(1, 9))
+    assert older["has_more"] is False
+
+
+@pytest.mark.asyncio
+async def test_history_total_budget_keeps_cursor_and_long_message_expansion(
+    history_env: _HistoryEnv,
+) -> None:
+    env = history_env
+    env.seed("large-round")
+    env.repos.thread_message_repo.replace_all(
+        "large-round",
+        [
+            ThreadMessageInput(
+                None, "human" if index == 1 else "tool", json.dumps({"content": "x" * 8000}), index
+            )
+            for index in range(1, 11)
+        ],
+    )
+    page = await env.call("team_read_history", thread_id="large-round")
+    assert sum(len(row["message_json_fragment"]) for row in page["messages"]) <= 24000
+    assert [row["seq"] for row in page["messages"]] == [7, 8, 9, 10]
+    assert page["next_before_seq"] == 7
+    assert all(row["next_char_offset"] == 6000 for row in page["messages"])
+    older = await env.call("team_read_history", thread_id="large-round", before_seq=7)
+    assert [row["seq"] for row in older["messages"]] == [3, 4, 5, 6]
+
+
+@pytest.mark.asyncio
+async def test_control_rechecks_roster_and_private_visibility(
+    control_env: tuple[_HistoryEnv, Any],
+) -> None:
+    env, runtime = control_env
+    env.seed("other-private", agent_id="shared", user_id=2)
+    denied = await env.tools["team_send_message"].ainvoke(
+        {"thread_id": "other-private", "message": "do work"}
+    )
+    assert denied == tr("teams.history_forbidden", "zh")
+    env.roster.ids.remove("member")
+    assert await env.tools["team_member_control"].ainvoke(
+        {"member_agent_id": "member", "action": "start"}
+    ) == tr("teams.history_forbidden", "zh")
+    runtime.start.assert_not_awaited()
+    runtime._harness_manager.team.submit_peer.assert_not_called()
+
+
+@pytest.mark.asyncio
+async def test_cancel_expires_original_dm_approval_without_approving_or_touching_other_threads(
+    control_env: tuple[_HistoryEnv, Any],
+) -> None:
+    from octop.infra.gateway.hitl.store import HitlPendingStore
+
+    env, runtime = control_env
+    env.seed("original-approval")
+    store = HitlPendingStore()
+    records = [
+        store.register(
+            thread_id=tid,
+            agent_id="member",
+            user_id=1,
+            session_key="member:dashboard:1:dm",
+            channel_type="dashboard",
+            action_requests=[{"name": "execute", "args": {}}],
+            review_configs=None,
+        )
+        for tid in ("original-approval", "another-dm")
+    ]
+    runtime._team_processor.hitl_coordinator = SimpleNamespace(
+        expire_pending_for_thread=store.expire_pending_for_thread, store=store
+    )
+    runtime._team_processor.teams.cancel_member_hitl = MagicMock()
+    status = await env.call("team_thread_control", thread_id="original-approval")
+    assert status["phase"] == "hitl_paused"
+    assert status["approval_pending"] is True
+    result = await env.call("team_thread_control", thread_id="original-approval", action="cancel")
+    assert result["approval_pending"] is False
+    assert result["cancel_requested"] is True
+    assert records[0].status == "expired"
+    assert records[1].status == "pending"
+    runtime._team_processor.teams.cancel_member_hitl.assert_called_once_with("original-approval")
+    runtime.cancel_stream.assert_called_once_with("member", "original-approval")
