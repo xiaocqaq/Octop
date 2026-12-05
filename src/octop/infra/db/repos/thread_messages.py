@@ -2,11 +2,13 @@
 
 from __future__ import annotations
 
+import json
 from collections.abc import Sequence
 from dataclasses import dataclass
+from typing import Any
 
 from octop.infra.db.pool import DatabasePool
-from octop.infra.db.repos._base import DbRow, now_ts
+from octop.infra.db.repos._base import DbRow, now_ts, sql_in_placeholders
 
 
 @dataclass(frozen=True)
@@ -196,6 +198,63 @@ class ThreadMessageRepo:
         page = [ThreadMessageRow.from_row(row) for row in rows[:limit]]
         page.reverse()
         return page, has_more
+
+    def search_visible_for_agents(
+        self,
+        *,
+        agent_ids: list[str],
+        user_id: int,
+        query: str,
+        limit: int = 20,
+        offset: int = 0,
+    ) -> tuple[list[dict[str, Any]], bool]:
+        """Search published message JSON literally across visible roster conversations."""
+        if not agent_ids or not query:
+            return [], False
+        limit = max(1, limit)
+        placeholders = sql_in_placeholders(len(agent_ids))
+        variants = dict.fromkeys(
+            (
+                query,
+                json.dumps(query, ensure_ascii=False)[1:-1],
+                json.dumps(query, ensure_ascii=True)[1:-1],
+            )
+        )
+        patterns = []
+        for variant in variants:
+            escaped = variant.lower().replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
+            patterns.append(f"%{escaped}%")
+        matches = " OR ".join("LOWER(m.message_json) LIKE ? ESCAPE '\\'" for _ in patterns)
+        with self._db.connect() as conn:
+            rows = conn.execute(
+                "SELECT t.thread_id, t.agent_id, t.title, m.seq, m.role, "
+                "m.message_json, m.created_at FROM thread_messages m "
+                "JOIN threads t ON t.thread_id = m.thread_id "
+                "JOIN thread_history_projection p ON p.thread_id = t.thread_id "
+                f"WHERE t.agent_id IN ({placeholders}) AND t.expires_at IS NULL "  # noqa: S608 - placeholders only
+                "AND (t.user_id = ? OR (t.contributed = 1 AND t.side_chat = 0)) "
+                "AND p.status = 'ready' AND LOWER(m.role) != 'system' "
+                f"AND ({matches}) "
+                "ORDER BY m.created_at DESC, t.thread_id DESC, m.seq DESC LIMIT ? OFFSET ?",
+                (*agent_ids, user_id, *patterns, limit + 1, max(0, offset)),
+            ).fetchall()
+        return [dict(row) for row in rows[:limit]], len(rows) > limit
+
+    def count_unready_visible_for_agents(self, *, agent_ids: list[str], user_id: int) -> int:
+        """Count visible roster conversations whose searchable projection is incomplete."""
+        if not agent_ids:
+            return 0
+        placeholders = sql_in_placeholders(len(agent_ids))
+        with self._db.connect() as conn:
+            row = conn.execute(
+                "SELECT COUNT(*) FROM threads t "
+                "LEFT JOIN thread_history_projection p ON p.thread_id = t.thread_id "
+                f"WHERE t.agent_id IN ({placeholders}) AND t.expires_at IS NULL "  # noqa: S608 - placeholders only
+                "AND (t.user_id = ? OR (t.contributed = 1 AND t.side_chat = 0)) "
+                "AND COALESCE(p.status, 'pending') != 'ready'",
+                (*agent_ids, user_id),
+            ).fetchone()
+        return int(row[0])
 
     def append_if_ready(
         self,

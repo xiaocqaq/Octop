@@ -4937,6 +4937,7 @@ class AgentManager:
 
     def _apply_team_host_config(self, cfg: HarnessAgentConfig, row: Any) -> HarnessAgentConfig:
         from octop.infra.agents.teams import host_system_prompt, host_tools_disabled, is_team_agent
+        from octop.infra.agents.teams.tools import build_team_history_tools
 
         if not is_team_agent(row):
             if "peer_invoke_mode" in _HARNESS_AGENT_CONFIG_FIELDS:
@@ -4956,7 +4957,9 @@ class AgentManager:
         if "skills_dir" in _HARNESS_AGENT_CONFIG_FIELDS:
             updates["skills_dir"] = None
         if "tools" in _HARNESS_AGENT_CONFIG_FIELDS:
-            updates["tools"] = None
+            updates["tools"] = build_team_history_tools(
+                self._repos, self._teams, host_agent_id=row.agent_id, registry=self
+            )
         if "subagents_auto_load" in _HARNESS_AGENT_CONFIG_FIELDS:
             updates["subagents_auto_load"] = False
         if "bootstrap_enabled" in _HARNESS_AGENT_CONFIG_FIELDS:

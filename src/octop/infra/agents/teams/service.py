@@ -38,11 +38,14 @@ def _member_runner(member: AgentRow) -> str | None:
 TEMPLATE_DIR = Path(__file__).resolve().parent / "template"
 TEAM_MANIFEST_WORKSPACE = ".octop/manifest.json"
 
-# Hosts only dispatch and keep light memory/time — members do the work.
+# Hosts coordinate from conversation evidence; members do professional execution.
 HOST_TOOLS_ALLOWED: frozenset[str] = frozenset(
     {
         "agent_list",
         "ask_agent",
+        "team_list_threads",
+        "team_search_history",
+        "team_read_history",
         "memory_search",
         "memory_get",
         "current_time",

@@ -312,6 +312,40 @@ class ThreadRepo:
             ).fetchall()
         return map_rows(rows, ThreadRow)
 
+    def list_visible_for_agents(
+        self,
+        *,
+        agent_ids: list[str],
+        user_id: int,
+        query: str = "",
+        limit: int = 50,
+        offset: int = 0,
+    ) -> tuple[list[ThreadRow], bool]:
+        """Page visible conversations across an authorized roster; search titles literally."""
+        if not agent_ids:
+            return [], False
+        limit = max(1, limit)
+        placeholders = sql_in_placeholders(len(agent_ids))
+        conditions = (
+            f"agent_id IN ({placeholders}) AND expires_at IS NULL "
+            "AND (user_id = ? OR (contributed = 1 AND side_chat = 0))"
+        )
+        params: list[str | int] = [*agent_ids, user_id]
+        if query:
+            escaped = query.lower().replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
+            conditions += " AND LOWER(COALESCE(title, '')) LIKE ? ESCAPE '\\'"
+            params.append(f"%{escaped}%")
+        params.extend((limit + 1, max(0, offset)))
+        with self._db.connect() as conn:
+            rows = conn.execute(
+                f"SELECT * FROM threads WHERE {conditions} "  # noqa: S608 - fixed SQL and placeholders
+                "ORDER BY pinned DESC, "
+                "CASE WHEN last_active > 0 THEN last_active ELSE created_at END DESC, "
+                "thread_id DESC LIMIT ? OFFSET ?",
+                tuple(params),
+            ).fetchall()
+        return map_rows(rows[:limit], ThreadRow), len(rows) > limit
+
     def persist_side_chat(self, thread_id: str, *, now: int, title: str) -> bool:
         """Atomically name and save; retries preserve saved titles, including user edits."""
         with self._db.transaction() as conn:

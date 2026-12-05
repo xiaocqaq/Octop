@@ -6,13 +6,11 @@ import asyncio
 import json
 import logging
 import re
-import sqlite3
 from datetime import datetime
 from pathlib import Path
 from typing import Any
 
 from langchain_core.messages import messages_from_dict
-from langchain_core.runnables import RunnableConfig
 
 from octop.api.common.agent_workspace import resolve_agent_workspace_dir
 from octop.i18n.domains.attachment import attachment_empty_image
@@ -25,6 +23,15 @@ from octop.infra.gateway.process.message_keys import (
     STREAM_ERROR_CODE_KEY,
     STREAM_ERROR_FLAG,
     parse_checkpoint_ts_ms,
+)
+from octop.infra.history.checkpoint import (
+    _isolated_sqlite_checkpoint_messages as _isolated_sqlite_checkpoint_messages,
+)
+from octop.infra.history.checkpoint import (
+    _load_checkpoint_messages as _load_checkpoint_messages,
+)
+from octop.infra.history.checkpoint import (
+    _slice_message_page as _slice_message_page,
 )
 from octop.infra.utils.llm_text import strip_thinking as _strip_thinking
 from octop.infra.utils.locale import normalize_locale
@@ -297,58 +304,6 @@ def _user_locale(user: Any) -> str:
     return normalize_locale(str(raw) if raw else None)
 
 
-def _slice_message_page(
-    raw: list[Any],
-    *,
-    limit: int,
-    offset: int,
-) -> tuple[list[Any], bool]:
-    """Return a chronological page skipping *offset* messages from the end."""
-    if not raw:
-        return [], False
-    offset = max(0, offset)
-    end_idx = len(raw) - offset
-    if end_idx <= 0:
-        return [], False
-    start_idx = max(0, end_idx - limit)
-    page = raw[start_idx:end_idx]
-    has_more = len(raw) > offset + limit
-    return page, has_more
-
-
-async def _load_checkpoint_messages(
-    harness: Any,
-    thread_id: str,
-    limit: int,
-    offset: int = 0,
-) -> tuple[list[Any], bool]:
-    """Load LangGraph messages for a thread from the agent checkpointer."""
-    fetch_limit = offset + limit + 1
-    if hasattr(harness, "aget_history"):
-        try:
-            msgs = list(await harness.aget_history(thread_id, limit=fetch_limit))
-            if msgs:
-                return _slice_message_page(msgs, limit=limit, offset=offset)
-        except Exception:
-            logger.warning(
-                "aget_history failed for thread=%s",
-                thread_id,
-                exc_info=True,
-            )
-    if hasattr(harness, "graph"):
-        try:
-            state = await harness.graph.aget_state({"configurable": {"thread_id": thread_id}})
-            raw = list((state.values or {}).get("messages") or [])
-            return _slice_message_page(raw, limit=limit, offset=offset)
-        except Exception:
-            logger.warning(
-                "graph.aget_state failed for thread=%s",
-                thread_id,
-                exc_info=True,
-            )
-    return [], False
-
-
 async def _load_thread_messages(
     server: Any,
     agent_id: str,
@@ -388,58 +343,6 @@ async def _load_thread_messages(
         offset=offset,
         user=user,
     )
-
-
-def _isolated_sqlite_checkpoint_messages(
-    harness: Any,
-    thread_id: str,
-) -> list[Any] | None:
-    """Read the newest SQLite checkpoint through a separate read-only connection.
-
-    ``None`` means the harness is not backed by a discoverable SQLite saver.
-    Once SQLite is detected, failures are raised instead of falling back to the
-    live saver connection: availability of new turns is more important than a
-    legacy UI backfill.
-    """
-    checkpoint = getattr(harness, "_checkpointer_instance", None)
-    if checkpoint is None:
-        return None
-
-    backend = getattr(checkpoint, "_backend", None)
-    raw_path = getattr(backend, "_db_path", None)
-    saver = getattr(checkpoint, "_checkpointer", checkpoint)
-    disk_saver = getattr(saver, "_disk", saver)
-    live_conn = getattr(disk_saver, "conn", None)
-    if raw_path is None and isinstance(live_conn, sqlite3.Connection):
-        rows = live_conn.execute("PRAGMA database_list").fetchall()
-        raw_path = next((row[2] for row in rows if row[1] == "main"), None)
-    if raw_path is None or str(raw_path) == ":memory:":
-        return None
-
-    from langgraph.checkpoint.sqlite import SqliteSaver  # noqa: PLC0415
-
-    uri = f"{Path(raw_path).resolve().as_uri()}?mode=ro"
-    conn = sqlite3.connect(uri, uri=True, check_same_thread=False)
-    try:
-        conn.execute("PRAGMA query_only = ON")
-        conn.execute("PRAGMA busy_timeout = 5000")
-        serde = getattr(disk_saver, "serde", None)
-        rebind = getattr(serde, "with_connection", None)
-        if callable(rebind):
-            serde = rebind(conn)
-        isolated = SqliteSaver(conn=conn, serde=serde)
-        # This is an existing database: skip setup DDL/executescript, which
-        # would end the read transaction. Rows and referenced bodies must come
-        # from this connection's same snapshot, never the live saver/cache.
-        isolated.is_setup = True
-        conn.execute("BEGIN")
-        config: RunnableConfig = {"configurable": {"thread_id": thread_id}}
-        for checkpoint_tuple in isolated.list(config, limit=1):
-            messages = checkpoint_tuple.checkpoint.get("channel_values", {}).get("messages", [])
-            return list(messages) if isinstance(messages, list) else []
-        return []
-    finally:
-        conn.close()
 
 
 def _load_projected_thread_messages(
