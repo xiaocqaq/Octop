@@ -2010,7 +2010,11 @@ class TeamManager:
         for session in self._thread_registry.im_sessions_for_thread(thread_id):
             locale = self._locale_for(int(session.user_id))
             if wrapup:
-                outbound = tr("teams.channel_wrapup", locale, text=body)
+                outbound = (
+                    body
+                    if session.channel_type == "weixin"
+                    else tr("teams.channel_wrapup", locale, text=body)
+                )
             elif prefix_speaker:
                 outbound = self._channel_line(
                     locale,

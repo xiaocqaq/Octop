@@ -2049,28 +2049,30 @@ async def test_fan_in_pushes_snapshot_when_not_live(processor_env: dict) -> None
     assert tokens[0].get("team_snapshot") is True
 
 
-def _bind_im_session(processor_env: dict, *, thread_id: str = "thr_parent") -> str:
+def _bind_im_session(
+    processor_env: dict, *, thread_id: str = "thr_parent", channel_type: str = "feishu"
+) -> str:
     registry = processor_env["gateway"].thread_registry
     sk = registry.make_key(
         agent_id="host",
-        channel_type="feishu",
+        channel_type=channel_type,
         channel_subject_id="ou_1",
     )
     registry.ensure_thread(
         thread_id=thread_id,
         agent_id="host",
         user_id=1,
-        channel_type="feishu",
+        channel_type=channel_type,
         session_key=sk,
     )
     registry._sessions.upsert(
         session_key=sk,
         agent_id="host",
         user_id=1,
-        channel_type="feishu",
+        channel_type=channel_type,
         chat_type="dm",
         thread_id=thread_id,
-        channel_id="ch-feishu-1",
+        channel_id=f"ch-{channel_type}-1",
     )
     return sk
 
@@ -2337,12 +2339,13 @@ async def test_fan_in_skips_dashboard_when_pushing_channels(processor_env: dict)
 
 
 @pytest.mark.asyncio
-async def test_on_reply_live_wrapup_still_pushes_im(processor_env: dict) -> None:
+@pytest.mark.parametrize("channel", ["weixin", "feishu"])
+async def test_on_reply_live_wrapup_still_pushes_im(processor_env: dict, channel: str) -> None:
     processor = processor_env["processor"]
     gateway = processor_env["gateway"]
     processor._agent_repo.create(agent_id="host", user_id=1, name="Host", kind="team")
     processor.teams._live_host_replies.add("thr_parent")
-    _bind_im_session(processor_env)
+    _bind_im_session(processor_env, channel_type=channel)
     pushed: list[str] = []
 
     async def capture_push(channel_type: str, channel_id: str, subject: object, text: str) -> None:
@@ -2362,7 +2365,10 @@ async def test_on_reply_live_wrapup_still_pushes_im(processor_env: dict) -> None
             metadata={"session_key": processor_env["parent_sk"]},
         )
     )
-    assert pushed == ["【主持人总结】可以收工。"] or pushed == ["[Host wrap-up] 可以收工。"]
+    if channel == "weixin":
+        assert pushed == ["可以收工。"]
+    else:
+        assert pushed in (["【主持人总结】可以收工。"], ["[Host wrap-up] 可以收工。"])
     assert "thr_parent" not in processor.teams._live_host_replies
 
 
