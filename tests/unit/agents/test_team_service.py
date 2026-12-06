@@ -191,3 +191,34 @@ async def test_seed_team_template_writes_octop_manifest() -> None:
     data = json.loads(raw.decode("utf-8"))
     assert data["kind"] == "team"
     assert data["members"] == ["a", "b"]
+
+
+def test_registered_team_tools_are_allowed(team_env: dict[str, object]) -> None:
+    from octop.infra.agents.teams.control_tools import build_team_control_tools
+    from octop.infra.agents.teams.service import HOST_TOOLS_ALLOWED, host_tools_disabled
+    from octop.infra.agents.teams.tools import build_team_history_tools
+
+    repos = team_env["repos"]
+    teams = team_env["teams"]
+    assert isinstance(repos, RepoBundle)
+    assert isinstance(teams, TeamService)
+    tools = build_team_history_tools(repos, teams, host_agent_id="host", registry=None)
+    tools += build_team_control_tools(repos, teams, host_agent_id="host", registry=None)
+    names = {tool.name for tool in tools}
+
+    assert names <= HOST_TOOLS_ALLOWED, names - HOST_TOOLS_ALLOWED
+    assert not names & host_tools_disabled()
+
+
+@pytest.mark.parametrize("locale", ["zh", "en"])
+def test_host_tool_boundary_includes_team_controls(locale: str) -> None:
+    from octop.i18n import tr
+
+    boundary = tr("teams.host_tool_boundary", locale)
+    for name in (
+        "team_send_message",
+        "team_member_control",
+        "team_thread_control",
+        "team_update_member",
+    ):
+        assert name in boundary
