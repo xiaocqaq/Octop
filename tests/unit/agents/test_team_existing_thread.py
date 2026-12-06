@@ -432,6 +432,42 @@ async def test_live_inbox_job_still_starts_member_stream(existing_env: Any, expl
 
 
 @pytest.mark.asyncio
+async def test_existing_thread_runs_through_real_agent_manager(
+    existing_env: Any, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from octop.infra.agents.manager import AgentManager
+    from octop.infra.utils.paths import PathLayout
+
+    env = existing_env
+    harness = _streaming_harness(env, explicit=True)
+    manager = AgentManager(repos=env.repos, paths=PathLayout(tmp_path / "runtime"))
+    manager._teams = env.roster
+    env.runtime._agent_manager = manager
+    # Match the server composition root: inject TeamManager itself, not a wrapper.
+    manager.set_team_processor(env.runtime)
+    opened: list[tuple[str, str]] = []
+
+    async def stream(agent_id: str, payload: dict[str, Any]) -> Any:
+        opened.append((agent_id, payload["thread_id"]))
+        yield {"type": "token", "content": "expert reply"}
+        yield {"type": "done"}
+
+    manager._harness_manager = SimpleNamespace(stream=stream)
+    monkeypatch.setattr("octop.infra.agents.manager.attach_managed_turn", AsyncMock())
+
+    original = env.repos.thread_repo.get("original-dm")
+    request, result = await harness._invoke_peer(**_invoke_args())
+
+    assert request.thread_id == "original-dm"
+    assert opened == [("member", "original-dm")]
+    assert env.repos.thread_repo.get("original-dm") == original
+    assert env.repos.thread_repo.get("room~member") is None
+    assert result["stream_text"] == "expert reply"
+    assert not manager.is_agent_active("member")
+    harness._after_peer.assert_awaited_once()
+
+
+@pytest.mark.asyncio
 @pytest.mark.parametrize("explicit", [False, True])
 async def test_live_inbox_job_resumes_approval_with_bound_request(
     existing_env: Any, explicit: bool

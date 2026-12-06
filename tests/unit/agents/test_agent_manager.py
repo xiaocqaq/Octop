@@ -3235,10 +3235,12 @@ async def test_stream_and_resume_hitl_serialize_per_thread(
 
 @pytest.mark.asyncio
 @pytest.mark.parametrize("boundary", ["stream_lock", "stream_prepare", "resume_lock"])
+@pytest.mark.parametrize("direct", [False, True])
 async def test_team_dispatch_rechecks_cancellation_after_runtime_wait(
     manager: AgentManager,
     monkeypatch: pytest.MonkeyPatch,
     boundary: str,
+    direct: bool,
 ) -> None:
     from langchain_core.tools import ToolException
 
@@ -3262,9 +3264,8 @@ async def test_team_dispatch_rechecks_cancellation_after_runtime_wait(
 
     manager._harness_manager = SimpleNamespace(stream=stream, resume_hitl=stream)
     validator = AsyncMock(side_effect=validate)
-    manager._team_processor = SimpleNamespace(
-        teams=SimpleNamespace(_validate_inbox_stream=validator)
-    )
+    processor = SimpleNamespace(_validate_inbox_stream=validator)
+    manager.set_team_processor(processor if direct else SimpleNamespace(teams=processor))
     monkeypatch.setattr("octop.infra.agents.manager.attach_managed_turn", prepare)
     request = {
         "agent_id": "member",
@@ -3294,6 +3295,17 @@ async def test_team_dispatch_rechecks_cancellation_after_runtime_wait(
         await task
     assert opened == []
     validator.assert_awaited_once()
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("processor", [None, SimpleNamespace()])
+async def test_team_dispatch_requires_validator_only_for_inbox_jobs(
+    manager: AgentManager, processor: Any
+) -> None:
+    manager.set_team_processor(processor)
+    await manager._validate_team_dispatch("member", {})
+    with pytest.raises(OctopError):
+        await manager._validate_team_dispatch("member", {"configurable": {"_octop_inbox_job": {}}})
 
 
 def test_memory_extract_settings_preserves_zero_retries() -> None:

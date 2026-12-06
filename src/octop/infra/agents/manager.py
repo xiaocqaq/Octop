@@ -2118,7 +2118,7 @@ class AgentManager:
         if not isinstance(cfg, dict) or "_octop_inbox_job" not in cfg:
             return
         binding = cfg["_octop_inbox_job"]
-        teams = getattr(self._team_processor, "teams", None)
+        teams = getattr(self._team_processor, "teams", self._team_processor)
         validate = getattr(teams, "_validate_inbox_stream", None)
         if not callable(validate):
             raise self._unavailable_error(agent_id)
